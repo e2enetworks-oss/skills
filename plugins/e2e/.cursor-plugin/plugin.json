@@ -1,6 +1,6 @@
 {
   "name": "e2e",
-  "version": "1.0.0",
+  "version": "0.3.0",
   "description": "Run AI and cloud work on E2E Networks from your coding agent: GPUs, model endpoints, training, servers, databases and costs, on TIR and MyAccount.",
   "author": {
     "name": "E2E Networks",

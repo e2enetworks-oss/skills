@@ -2,7 +2,7 @@
 
 All notable changes to `e2enetworks-skills` are documented here.
 
-## [1.0.0] - 2026-12-28
+## [0.3.0] - 2026-12-28
 
 A complete rebuild. The skill now covers TIR as well as MyAccount, and works with e2ectl 0.9.0 and later.
 
