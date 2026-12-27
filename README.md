@@ -3,10 +3,14 @@
 Run your E2E Cloud work, on TIR and MyAccount, by asking your coding agent.
 
 ```text
-"Serve Qwen3 8B on a GPU and give me the API address"
+"Add a chatbot to my app with an open model from Token Factory"
+"Serve my fine-tuned model on a GPU and give me the API address"
 "My node is out of disk space. Add 100 GB and mount it at /data"
 "What am I paying for right now, and what can I turn off?"
 ```
+
+**No GPU needed to start.** With [Token Factory](https://docs.e2enetworks.com/tir/token-factory/) your app calls
+open models through an OpenAI-compatible API, and you pay only for the tokens you use.
 
 Works with Claude Code, Codex, Cursor, OpenCode, GitHub Copilot CLI and Antigravity.
 

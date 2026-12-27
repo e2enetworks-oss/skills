@@ -11,7 +11,7 @@
     {
       "name": "e2e",
       "source": "plugins/e2e",
-      "description": "Run AI and cloud work on E2E Networks from your coding agent: GPUs, model endpoints, training, servers, databases and costs, on TIR and MyAccount."
+      "description": "Run AI and cloud work on E2E Networks from your coding agent: open models with Token Factory, GPUs, training, servers and databases, on TIR and MyAccount."
     }
   ]
 }
