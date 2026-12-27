@@ -6,8 +6,8 @@
     "name": "E2E Networks",
     "url": "https://www.e2enetworks.com"
   },
-  "homepage": "https://github.com/e2enetworks-oss/e2enetworks-skills",
-  "repository": "https://github.com/e2enetworks-oss/e2enetworks-skills",
+  "homepage": "https://github.com/e2enetworks-oss/skills",
+  "repository": "https://github.com/e2enetworks-oss/skills",
   "license": "MIT",
   "keywords": ["e2e-networks", "tir", "gpu", "llm", "cloud", "mcp"],
   "privacyPolicyUrl": "https://www.e2enetworks.com/policies/privacy-policy"

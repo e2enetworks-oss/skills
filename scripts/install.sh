@@ -6,7 +6,7 @@
 #
 # It asks before each step, never uses sudo, and is safe to run again.
 #
-#   curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/e2enetworks-skills/main/scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts/install.sh | bash
 #
 # Without questions, for scripts:   ... | bash -s -- --yes
 # Other options go to "e2ectl setup agent", for example --agent claude-code or --no-mcp.
@@ -64,7 +64,7 @@ Install it from https://nodejs.org, or with a version manager you already use:
 Then run this installer again.
 
 Only Claude Code, without the command-line tool? This adds the skill and MCP servers:
-  claude plugin marketplace add e2enetworks-oss/e2enetworks-skills
+  claude plugin marketplace add e2enetworks-oss/skills
   claude plugin install e2e@e2enetworks"
 }
 
@@ -128,7 +128,7 @@ main() {
   if ! "$ASSUME_YES" && ! has_terminal; then
     stop "This installer asks before it changes anything, and there is no terminal to ask in.
 Nothing was changed. Run it in your own terminal, or add --yes to accept everything:
-  curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/e2enetworks-skills/main/scripts/install.sh | bash -s -- --yes"
+  curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts/install.sh | bash -s -- --yes"
   fi
 
   say "This sets up your coding agents for E2E Networks:"

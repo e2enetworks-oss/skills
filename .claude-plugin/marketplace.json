@@ -16,7 +16,7 @@
       },
       "source": "./plugins/e2e",
       "category": "deployment",
-      "homepage": "https://github.com/e2enetworks-oss/e2enetworks-skills"
+      "homepage": "https://github.com/e2enetworks-oss/skills"
     }
   ]
 }

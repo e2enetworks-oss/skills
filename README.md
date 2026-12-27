@@ -16,7 +16,7 @@ Works with Claude Code, Codex, Cursor, OpenCode, GitHub Copilot CLI and Antigrav
 You need [Node.js](https://nodejs.org) 24 or later. Run this in your terminal:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/e2enetworks-skills/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts/install.sh | bash
 ```
 
 It asks before each step, and then:
@@ -42,7 +42,7 @@ Without Node.js your agent can still answer questions about E2E's docs and price
 change anything. In Claude Code:
 
 ```text
-/plugin install e2e --marketplace e2enetworks-oss/e2enetworks-skills
+/plugin install e2e --marketplace e2enetworks-oss/skills
 ```
 
 Use the plugin or the installer, not both.
@@ -99,7 +99,7 @@ These are instructions to your agent, not a lock. Keep your agent's own permissi
 ## Help
 
 Something wrong with the skill, or something missing?
-[Open an issue](https://github.com/e2enetworks-oss/e2enetworks-skills/issues). For your account or a running
+[Open an issue](https://github.com/e2enetworks-oss/skills/issues). For your account or a running
 resource, ask your agent to open a support ticket.
 
 To change the skill, read [CONTRIBUTING.md](CONTRIBUTING.md).
