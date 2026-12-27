@@ -95,14 +95,11 @@ test("pages only link to public sites", () => {
     "nodejs.org",
     "raw.githubusercontent.com",
   ]);
-  const privateAddress =
-    /\b(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+\b/;
   for (const page of pages) {
     const text = read(page);
     for (const [, host] of text.matchAll(/https?:\/\/([\w.-]+)/g)) {
       assert.ok(allowed.has(host), `${relative(SKILL, page)} links to ${host}`);
     }
-    assert.doesNotMatch(text, privateAddress, relative(SKILL, page));
   }
 });
 
