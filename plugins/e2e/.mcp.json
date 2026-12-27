@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "e2e-docs": {
+      "type": "http",
+      "url": "https://docs.e2enetworks.com/mcp/docs"
+    },
+    "e2e-pricing": {
+      "type": "http",
+      "url": "https://docs.e2enetworks.com/mcp/pricing"
+    }
+  }
+}

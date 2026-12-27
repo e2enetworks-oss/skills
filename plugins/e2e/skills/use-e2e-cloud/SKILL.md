@@ -1,247 +1,157 @@
 ---
 name: use-e2e-cloud
-description: Manage E2E Networks cloud platform resources — nodes, load balancers, databases, networking, and storage — using the official e2ectl CLI.
+description: Run AI and cloud work on E2E Networks (TIR and MyAccount) with the e2ectl CLI and the E2E docs and pricing MCPs. Use when the user wants a GPU, wants to serve, call, fine-tune or train a model, or needs a server, Kubernetes cluster, database, storage or load balancer on E2E; when they manage existing MyAccount nodes, volumes, VPCs, databases, load balancers or support tickets; when they want to put an app on an E2E server; when they ask what E2E costs or what they are being billed for; or when something on E2E is failing. Also use when they mention e2ectl, TIR, MyAccount, Token Factory or e2enetworks.com. Do not use for other clouds, for running a model on the user's own machine, or for general ML or coding questions that do not involve E2E.
+license: MIT
+compatibility: Needs the e2ectl CLI (Node.js 24 or later) and internet access.
+metadata:
+  version: "1.0.0"
 ---
 
-# use-e2e-cloud
+# E2E Cloud
+
+TIR is E2E's AI platform: GPUs, model endpoints, training, and also ordinary servers, Kubernetes,
+databases and storage. MyAccount is where many customers already run their servers, databases and
+networks. You run both with `e2ectl`, and you help with both equally well.
+
+## Which platform
 
-## Allowed Tools
+1. **The user already has it on MyAccount: work there.** Fix it, resize it, back it up, connect it. Do
+   not ask whether they want TIR. The same goes for a new thing that belongs with what they have, such
+   as a disk for their node or a database in the same private network. MyAccount calls a server a
+   "node"; TIR calls it a "VM".
+2. **It is new and stands alone: suggest TIR**, including for a plain server, and say why in one
+   sentence. If they prefer MyAccount, do it there and do not raise it again.
+3. **You cannot tell:** ask once, "Is this for something you already run on MyAccount, or new?"
+4. **TIR does not have it: say so.** MySQL, MariaDB, CDN, DNS and serverless functions are on MyAccount
+   only. Use MyAccount for that piece.
+5. Never move, stop or delete anything on MyAccount to push TIR.
 
-- `Bash(e2ectl *)` — run e2ectl CLI (`npm install -g @e2enetworks-oss/e2ectl`)
-- `Bash(npm *)` — install e2ectl or app dependencies
-- `Bash(npx *)` — run project-local e2ectl
-- `Bash(ssh *)` — SSH into nodes and run remote commands
-- `Bash(scp *)` — upload files to nodes
-- `Bash(ssh-keygen *)` — manage known_hosts
-- `Bash(sleep *)` — wait between status checks
-- `Bash(for *)` — polling loops
-- `Bash(until *)` — polling loops
-- `Bash(dig *)` — DNS propagation checks
-- `Bash(curl *)` — HTTP health checks
-- `Bash(cat *)` — read local files
-- `Bash(ls *)` — inspect local paths
-- `Bash(which *)` — detect installed CLI
-- `Bash(go *)` — build Go binaries locally before upload
+**New, on TIR:**
 
-Use this skill when the user wants E2E Networks infrastructure work.
+| The user needs                               | TIR product                 | Guide                                                |
+| -------------------------------------------- | --------------------------- | ---------------------------------------------------- |
+| To call an open model from code              | Token Factory, pay by token | [serve-model](references/serve-model.md)             |
+| Their own model, or a dedicated GPU API      | Model endpoint              | [serve-model](references/serve-model.md)             |
+| A GPU to work on: notebook, SSH, experiments | Container                   | [gpu-container](references/gpu-container.md)         |
+| To fine-tune or train                        | Container, then a cluster   | [train](references/train.md)                         |
+| A server or a website                        | VM, load balancer           | [vm-and-kubernetes](references/vm-and-kubernetes.md) |
+| Kubernetes                                   | Kubernetes                  | [vm-and-kubernetes](references/vm-and-kubernetes.md) |
+| PostgreSQL, or search over embeddings        | Database, vector database   | [databases](references/databases.md)                 |
+| Somewhere for data or model files            | Dataset, SFS, PFS, models   | [data-and-models](references/data-and-models.md)     |
 
-## 0. Version Check
+**On MyAccount:**
 
-**Run once per session, before anything else.**
+| The user has or needs                                         | Guide                                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------ |
+| Nodes, disks, SSH keys, images, networks, addresses, firewall | [myaccount-nodes](references/myaccount-nodes.md)       |
+| Databases, load balancers, certificates, object storage       | [myaccount-services](references/myaccount-services.md) |
+| "What am I paying for?", DNS, CDN, or a move to TIR           | [myaccount](references/myaccount.md)                   |
 
-### 0a. Read local version
+**On either:**
+
+| The job                                                 | Guide                                              |
+| ------------------------------------------------------- | -------------------------------------------------- |
+| Put an app or website on a server                       | [deploy-app](references/deploy-app.md)             |
+| First use, not signed in, wrong project, CLI is missing | [setup](references/setup.md)                       |
+| Something failed, hangs or will not start               | [fix](references/fix.md)                           |
+| "What am I paying for?", saving money, cleaning up: TIR | [cost-and-cleanup](references/cost-and-cleanup.md) |
+| Open, read or answer a support ticket                   | [support-tickets](references/support-tickets.md)   |
 
-Run:
+Open the one guide that fits the job. Open a second one only when the job reaches it.
 
-```bash
-cat ~/.claude/skills/use-e2e-cloud/VERSION 2>/dev/null \
-  || cat ~/.codex/skills/use-e2e-cloud/VERSION 2>/dev/null \
-  || cat ~/.cursor/skills/use-e2e-cloud/VERSION 2>/dev/null \
-  || cat ~/.config/opencode/skills/use-e2e-cloud/VERSION 2>/dev/null
-```
+## Before the first command
 
-Capture output as `LOCAL_VERSION`. If the file is missing or the command fails, treat `LOCAL_VERSION` as `"0.0.0"`.
+Run `e2ectl tir project list` for TIR work, or `e2ectl myaccount project list` for MyAccount work. If it
+lists projects, you are signed in: start the job. If it fails, open [setup](references/setup.md). Do not
+set up a platform the user is not using, check versions, or list resources "to warm up".
 
-### 0b. Check throttle cache
+Every command runs in one project and location. TIR has Delhi, Chennai and Chennai3; MyAccount has Delhi
+and Chennai. Say which one you are using before you create anything. For one command somewhere else, add
+`--project-id` or `--location`.
 
-Read `~/.e2e/.version-check-cache.json`:
+## Work with the user, not around them
 
-```json
-{
-  "checked_at": "<iso8601>",
-  "result": "up-to-date|upgrade-available",
-  "remote_version": "<x.y.z>"
-}
-```
+- **Ask when the answer changes what you build**, such as which model, how much traffic or how
+  long. Ask one short question at a time, offer two or three choices, and put your suggestion first.
+  Use your question tool if you have one.
+- Do not ask what you can look up. Do not ask for a name: suggest one.
+- For a long wait, say what is happening and about how long it takes. Never end silently.
+- Talk in plain words. The user should not need to know the CLI.
 
-If it exists, `checked_at` is within **60 minutes** of now, and `result` is `"up-to-date"` → skip the rest of Section 0 and proceed to Section 2.
+## Where answers come from
 
-If `result` is `"upgrade-available"` but the snooze file (Section 0d) is still valid for that remote version → also skip.
+Your own memory of E2E is out of date. Look things up.
 
-### 0c. Fetch remote version
+| Question                            | Look here, in this order                                                                                                                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| What a command takes                | `e2ectl <command> --help`. If it disagrees with this skill, the help is right.                                                                                                                               |
+| Ids, plans, stock                   | The matching `list` command. Ids differ by product, project and location: never reuse or guess one.                                                                                                          |
+| How E2E works, limits, how-to steps | The page itself if you know it: `https://docs.e2enetworks.com/<page>.md`. Else `search_docs` from the `e2e-docs` MCP. No MCP: find the page in `https://docs.e2enetworks.com/llms.txt`, then read its `.md`. |
+| Prices                              | `get_prices` and `estimate_cost` from the `e2e-pricing` MCP, else the `plan list` command. Never quote a price from memory.                                                                                  |
 
-Run:
+**In the pricing MCP, only products named `tir_…` and `token_factory` are TIR prices.** `node`, `gpu_node`,
+`kubernetes`, `database`, `load_balancer`, `vpc` and the rest are MyAccount prices: never quote them for
+TIR. For a TIR product it does not have, use that product's `plan list`.
 
-```bash
-curl -fsSL --max-time 10 https://raw.githubusercontent.com/e2enetworks-oss/e2enetworks-skills/main/VERSION
-```
+Use `--json` when you need to read a result, such as an id. Leave it out when the user reads it.
 
-Capture as `REMOTE_VERSION`. If the command fails, returns empty output, or the output does not match `^[0-9]+\.[0-9]+\.[0-9]+$` → treat `REMOTE_VERSION` as equal to `LOCAL_VERSION` and proceed to Section 2 (**fail-open — never block the user on a network error**).
+## Rules that always hold
 
-Write `~/.e2e/.version-check-cache.json` immediately after the fetch (`mkdir -p ~/.e2e` first if needed):
+**Money**
 
-- `REMOTE_VERSION == LOCAL_VERSION` → `result: "up-to-date"`, TTL 60 min
-- `REMOTE_VERSION > LOCAL_VERSION` → `result: "upgrade-available"`, TTL 720 min
+1. Reading is free: `list`, `get`, `log`, `metric`, `--help`. Run these without asking.
+2. Before anything that costs money, show this and **wait for a yes**:
 
-### 0d. Compare versions and check snooze
+   > **Create** model endpoint `qwen-chat` · Delhi · project `research`
+   > Plan and count, price per hour, price if left on for a month (720 hours), before GST
+   > Bills until you stop it
 
-Compare `LOCAL_VERSION` and `REMOTE_VERSION` by splitting on `.` and comparing major, minor, patch as integers in order.
+   `e2ectl` does not ask before it creates something billed by the hour, so you must.
+   A yes covers that one action. A bigger plan, more workers or a retry on another plan needs a
+   new yes.
 
-If `REMOTE_VERSION <= LOCAL_VERSION` → proceed to Section 2.
+3. Suggest hourly billing first. A committed plan is charged up front and is not refunded: offer it
+   only for steady use, and show the full amount.
 
-If `REMOTE_VERSION > LOCAL_VERSION`:
+**Deleting and stopping**
 
-1. Read `~/.e2e/.version-snooze.json` if it exists:
-   ```json
-   { "snoozed_until": "<iso8601>", "remote_version": "<x.y.z>" }
-   ```
-2. Snooze is **active** only if ALL three conditions hold:
-   - File exists
-   - `snoozed_until` is in the future
-   - `remote_version` in the file **equals** `REMOTE_VERSION` (a newer release bypasses any prior snooze)
-3. If snooze is active → proceed to Section 2 silently.
-4. If snooze is not active → go to Section 0e.
+4. Name the exact resource, say what is lost, and wait for a yes. A disk, workspace, bucket or
+   database cannot be brought back.
+5. The CLI asks again before a delete, and you usually cannot answer it. After the user's yes, add
+   the flag that `--help` names for skipping that question. Never add it before the yes, and never
+   to get past a question you did not expect: show the user that question instead.
+6. Touch only what you made in this chat or what the user named.
 
-### 0e. Prompt the user
+**Secrets**
 
-Use `AskUserQuestion`:
+7. Never ask for a key, token or password in chat, and never put one on a command line. The user
+   types it into `e2ectl` in their own terminal, or it goes in a file only they can read. If they paste
+   one, do not use it: tell them to delete it and make a new one.
+8. These commands print secrets: `token create`, `token-factory api-key create`, `eos key create`, and
+   every `credential get`. Send the output to a private file and never read that file into the chat:
+   `(umask 077; e2ectl --json tir token create --name my-app-<random> > my-app-token.json)`.
+   Keep such files out of git.
 
-- **question**: `A newer version of the use-e2e-cloud skill is available. You have **v{LOCAL_VERSION}** installed; the latest is **v{REMOTE_VERSION}**. Would you like to upgrade now?`
-- **options**: `Yes` / `No`
+**Finishing**
 
-**"Yes"** → Run the installer automatically:
+9. "Running" is not finished. Prove it with a real use: a model reply, an SSH login, a query.
+10. After a timeout or a lost connection, `list` before you create again, or you may pay twice.
+11. End every job with: what was made, how to use it, **what is still billing**, and how to stop it.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/e2enetworks-skills/main/scripts/install.sh | bash
-```
+## When a command fails
 
-If the command succeeds, tell the user:
+The exit code says what to do. With `--json` the error also has a `code` and a `next_step`: follow it.
 
-> Upgraded to v{REMOTE_VERSION}. Please start a fresh conversation and invoke `/use-e2e-cloud` again — the new version is now installed and will load on your next session.
+| Exit | Meaning                                        | Do                                            |
+| ---- | ---------------------------------------------- | --------------------------------------------- |
+| 1    | E2E refused it, or the change **may have run** | Check with `list` or `get`. Do not run again. |
+| 2    | The command is wrong. Nothing was sent.        | Read `--help` and correct it.                 |
+| 3, 4 | Not signed in, or no project chosen            | [setup](references/setup.md)                  |
+| 5    | A read failed because of the network           | Try again.                                    |
 
-If the command fails, tell the user what went wrong and suggest they run the installer manually.
+If `e2ectl` says a command or option from this skill is unknown, the skill and the CLI are from
+different releases. Read `--help`, finish the job, then tell the user to run the installer again:
+`curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/e2enetworks-skills/main/scripts/install.sh | bash`
 
-Either way, **stop** (do not proceed to Section 2). The currently loaded SKILL.md is from the old version; the new version must load fresh in a new session.
-
-**"No"** → Do not write any snooze file. Proceed to Section 2. (Check runs again next session.)
-
-## 1. Session Load — Fast Path
-
-Keep session start cheap. The minimum work that runs on every load is:
-
-1. Section 0 — skill version check (cached 60 min, single network call at most)
-2. `which e2ectl` (no network)
-3. Read saved profile from `~/.e2e/config.json` (no network)
-
-That's it. Trust saved alias, project ID, and location silently — see `references/access.md` Step 7a.
-
-**Do not, on every load:**
-
-- Run `e2ectl --version` or `npm view ...` to compare CLI versions (see `access.md` Step 2b — reactive only)
-- Re-run `project list` to validate the saved default project ID (saved IDs may be IAM-shared and won't appear there)
-- Re-prompt for profile, project, or location when valid context is already saved
-- List nodes / volumes / VPCs / etc. as a "warmup"
-
-The user wants to start working, not watch the skill audit itself. Prompts are reserved for: missing context, real API errors, and explicit user requests.
-
-## 2. Resolve CLI
-
-See `references/access.md` for the full flow (Node.js check → CLI install → Global vs Project).
-
-**Permission rules — strictly required:**
-
-- Each Bash call must start with a single command token — no `&&` or `;` chains
-- Poll node status by running `sleep` and `node get` as separate Bash calls, never chained. Status values are case-insensitive — always use `grep -i` when matching status strings.
-- `&&` inside an `ssh` remote command string is fine — only the outer `Bash` tool call must not chain
-- Only `node delete` and `reserved-ip delete` need explicit user confirmation
-
-## 3. Resolve Config
-
-See `references/access.md` for the full flow (config list → profile select → project select → location).
-
-If any command returns `Profile "<alias>" was not found`: tell the user in plain language — "A profile is your saved E2E credentials. It looks like it was removed or never saved. Let's set one up." — then re-run the config flow.
-
-## 4. Capability Index
-
-| Want to...                                                 | Reference                       |
-| ---------------------------------------------------------- | ------------------------------- |
-| Set up credentials / switch profiles                       | `references/access.md`          |
-| List or create projects                                    | `references/project.md`         |
-| Provision, upgrade, or delete nodes                        | `references/nodes.md`           |
-| Power on/off, save image, attach resources                 | `references/nodes.md`           |
-| List, rename, or delete saved images                       | `references/image.md`           |
-| Create a node from a saved image                           | `references/image.md`           |
-| Manage reserved IPs                                        | `references/reserved-ip.md`     |
-| Create or attach volumes                                   | `references/volume.md`          |
-| Create or attach VPCs                                      | `references/vpc.md`             |
-| Create or attach security groups                           | `references/security-group.md`  |
-| Create or manage load balancers (ALB/NLB)                  | `references/load-balancer.md`   |
-| Create or manage DBaaS clusters (MariaDB/MySQL/PostgreSQL) | `references/dbaas.md`           |
-| Deploy a frontend or backend app                           | `references/deploy.md`          |
-| SSH into a node, DNS, HTTPS                                | `references/deploy.md`          |
-| Estimate costs for any service                             | `references/cost-estimation.md` |
-| Raise, track, reply to, or close support tickets           | `references/support-ticket.md`  |
-
-## 5. Critical Rules
-
-Critical rules live in each service's reference file — see the **Rules**, **Error Recovery**, and **Polling** sections inside each.
-
-**Hard rules:**
-
-- **Bulk delete order:** nodes → volumes → VPCs → security groups → SSH keys → reserved IPs
-- **Case-insensitive status polling:** all status checks (Running, Active, Attached, etc.) must use case-insensitive matching — always `grep -i`, never bare `grep`
-- **Unsupported actions:** always try your best to fulfill the request using the available CLI commands and reference files. Only if the action is genuinely not possible through this skill — after exhausting all options — tell the user: "This skill currently doesn't support that. You can do it directly in E2E Cloud MyAccount at https://myaccount.e2enetworks.com"
-- **Offer a ticket on failure:** when an operation fails and recovery is exhausted (a stuck or errored resource, a server-side API error the user can't resolve), report what broke in plain language, then offer to open a support ticket pre-filled with the failure details — see `references/support-ticket.md` → "Offer a Ticket After a Failure". Offer once; if the user declines, don't re-prompt.
-
-## 6. Defaults
-
-Always apply these unless the user says otherwise:
-
-| Value           | Default                 |
-| --------------- | ----------------------- |
-| SSH user        | `root`                  |
-| Mount path      | `/data`                 |
-| Public key path | `~/.ssh/id_ed25519.pub` |
-| SSH key label   | `node-access`           |
-
-## 7. Output Rules
-
-- Natural language summaries — never raw JSON or raw CLI output
-- Never show CLI commands in responses to the user — no `e2ectl ...` hints, no "run this next" command snippets, no reference file paths
-- Node lists: id, name, status, public IP
-- Node details: id, name, status, plan, public IP, private IP, created time
-- After any action: show what happened + next useful step
-- Errors: plain language — what broke, why, how to fix it
-- "What can you do" replies mid-session: summarize only what this skill actually supports — E2E Networks infrastructure via `e2ectl` (nodes, images, reserved IPs, volumes, VPCs, security groups, load balancers, DBaaS, app deployment, cost estimation, support tickets, profile/project/location setup). Do not list capabilities from other skills, MCP servers, or general assistant abilities.
-
-## 8. UX Rules
-
-- One-line summary at the start of each step
-- One question at a time — use `AskUserQuestion` with buttons, never plain text
-- If the user says "deploy my server", "run something on the node", or "check what's running" → SSH-into-node workflow
-- If the user mentions ALB, NLB, or load balancer → create/use the LB workflow from `references/load-balancer.md`
-- When creating any resource (node, volume, VPC, load balancer, DBaaS, etc.), always announce: "Creating <resource-type> using <alias>" before executing the command
-
-### 8a. Skill Ready Message
-
-After Sections 0 and 2 complete with no prior session state and no user intent already stated, greet the user with a simple friendly message:
-
-> Hey! I'm connected to your E2E cloud. What would you like to do?
-
-If a default config exists (profile, project, location resolved in Section 3), mention it briefly:
-
-> Using profile **<alias>**, project **<project-name>**, location **<location>**.
-
-If no config is set, say:
-
-> No default config found. Let's set one up first.
-
-Then stop and wait for the user to state intent. Do **not** follow the greeting with an `AskUserQuestion` action menu — the user prefers to type their request directly.
-
-If the user already stated intent in their opening message (e.g. "create a node"), skip the greeting and proceed directly with their request.
-
-## References
-
-- setup, config, and onboarding: `references/access.md`
-- nodes and node actions: `references/nodes.md`
-- saved images (list, rename, delete, create node from image): `references/image.md`
-- projects: `references/project.md`
-- reserved IPs: `references/reserved-ip.md`
-- block storage volumes: `references/volume.md`
-- VPC networks: `references/vpc.md`
-- security groups: `references/security-group.md`
-- load balancers (ALB/NLB): `references/load-balancer.md`
-- DBaaS clusters (MariaDB/MySQL/PostgreSQL): `references/dbaas.md`
-- app deployment, DNS, HTTPS, services: `references/deploy.md`
-- cost estimation and pricing: `references/cost-estimation.md`
-- support tickets (create, list, reply, close, reopen, timeline): `references/support-ticket.md`
+After two failed tries at the same step, stop and open [fix](references/fix.md). Do not keep trying
+new plans or settings that cost money.

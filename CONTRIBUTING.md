@@ -1,88 +1,61 @@
 # Contributing
 
-Thanks for your interest in contributing to `e2enetworks-skills`.
+Thanks for helping. This page says how the repo fits together and how to change it safely.
 
-## Repository structure
+## What is where
 
 ```text
-e2enetworks-skills/
-├── plugins/e2e/
-│   └── skills/
-│       └── use-e2e-cloud/
-│           ├── SKILL.md
-│           ├── VERSION
-│           ├── scripts/
-│           │   └── e2ectl-run.sh
-│           └── references/
-│               ├── access.md
-│               ├── cost-estimation.md
-│               ├── dbaas.md
-│               ├── deploy.md
-│               ├── image.md
-│               ├── load-balancer.md
-│               ├── nodes.md
-│               ├── project.md
-│               ├── reserved-ip.md
-│               ├── security-group.md
-│               ├── support-ticket.md
-│               ├── volume.md
-│               └── vpc.md
-├── scripts/
-│   └── install.sh
-├── tests/
-│   └── regression.sh
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   │   ├── bug_report.md
-│   │   └── feature_request.md
-│   └── workflows/
-│       └── ci.yml
-├── AGENTS.md
-├── CHANGELOG.md
-├── CLAUDE.md
-├── README.md
-└── VERSION
+.claude-plugin/  .cursor-plugin/  .agents/plugins/   let Claude Code, Cursor and Codex install from this repo
+plugins/e2e/
+  .claude-plugin/  .cursor-plugin/  .codex-plugin/   one small plugin.json for each agent
+  .mcp.json                                          addresses of the docs and pricing MCP servers
+  skills/use-e2e-cloud/
+    SKILL.md                                         rules, and which guide to open
+    references/                                      one guide for each kind of job
+    scripts/                                         test-endpoint and check-dataset
+scripts/install.sh                                   the curl installer
+tests/                                               all checks, plus prompts.md for checking by hand
 ```
 
-## Development notes
+`e2ectl setup agent` lives in the [e2ectl repo](https://github.com/e2enetworks-oss/e2ectl), which carries a
+copy of this skill in its npm package. That way the skill always matches the CLI it is installed with.
 
-- Keep `SKILL.md` concise and routing-focused.
-- Keep workflow behavior in action-oriented references.
-- Keep deep schema and reference material separate from runbooks.
-- User-facing prompts must speak in natural language — never expose CLI flag names, formats, or syntax to the user.
+## Test
 
-## Versioning
+You need Node.js 24 and the latest `e2ectl`. There is nothing else to install.
 
-This repo follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
+```bash
+node --test tests/*.test.mjs     # skill, scripts and installer
+node tests/check-commands.mjs    # every command in the skill, against the real CLI
+```
 
-### Version files
+No E2E account is needed, and nothing is created.
 
-Two `VERSION` files must stay in sync — both contain a single line with the current version:
+To try your version in Claude Code: `claude --plugin-dir plugins/e2e`.
 
-- `VERSION` — repo root, the source of truth checked by the installer.
-- `plugins/e2e/skills/use-e2e-cloud/VERSION` — copied into every install path (`~/.claude/skills/...`, `~/.codex/skills/...`, etc.) and read by the skill at session start for the upgrade check.
+If you change SKILL.md, also go through [tests/prompts.md](tests/prompts.md) with an agent.
 
-The skill's session-start upgrade check (see `SKILL.md` Section 0) compares the installed `VERSION` against the raw `VERSION` file on `main` and prompts the user to upgrade when they differ.
+## Writing guides
 
-### When to bump
+- One guide, one kind of job. Start with the choice the user has to make, end with proof that it works and
+  how to stop paying for it.
+- Take every command from `e2ectl <command> --help`. Write TIR commands as `e2ectl tir ...`.
+- Do not copy what goes out of date: prices, plan names, ids, model lists, versions. Say where to look.
+- Do not copy what the docs or `--help` already explain well. Add what they do not: which option to pick, what
+  goes wrong, what still bills.
+- Say when a step costs money, deletes something, restarts something or prints a secret.
+- Plain English, short sentences. Explain an uncommon word the first time.
+- SKILL.md stays under 170 lines and each guide under 200. The tests check this.
 
-- **PATCH** (`0.2.0` → `0.2.1`) — bug fixes, wording tweaks, doc-only changes, prompt clarifications that don't change behavior.
-- **MINOR** (`0.2.0` → `0.3.0`) — new workflows, new reference files, new commands surfaced through the skill, additive UX changes.
-- **MAJOR** (`0.2.0` → `1.0.0`) — breaking changes to the install layout, removed/renamed references, or any change that requires users to re-import their config or re-install.
+## Releasing
 
-### Release checklist
+Versions follow [Semantic Versioning](https://semver.org/). The version is in `VERSION`,
+`plugins/e2e/skills/use-e2e-cloud/VERSION`, `SKILL.md` and the three `plugin.json` files. The tests fail if they
+differ, or if `CHANGELOG.md` has no entry.
 
-1. Update both `VERSION` files to the new version (they must match exactly).
-2. Add a new entry at the top of `CHANGELOG.md` under the new version heading.
-3. Commit with a message like `Release v<x.y.z>`.
-4. Open a PR to `main`; once merged, the new `VERSION` on `main` triggers the upgrade prompt for existing users on their next session.
+1. Change the version everywhere and add the changelog entry.
+2. Open a pull request to `main`.
+3. After it is merged, copy the skill into `e2ectl` (`npm run skill:sync -- <this folder>` there) and release the CLI.
 
-The `version-sync` job in `.github/workflows/ci.yml` enforces steps 1 and 2 on every PR — it fails if the two `VERSION` files drift apart or if `CHANGELOG.md` is missing an entry matching the current version.
-
-### CLI version (separate)
-
-The `@e2enetworks-oss/e2ectl` npm CLI is versioned independently and published from its own repo. The skill checks CLI freshness reactively — see `references/access.md` Step 2b — and never pins a CLI version.
-
-## References
-
-- [Agent Skills Specification](https://agentskills.io/specification)
+**Merging to `main` reaches people at once.** The curl command and the plugins read from `main`, and version 0.2
+of the skill offers its users an upgrade when `VERSION` changes. If a guide needs a new CLI command, release the CLI first.

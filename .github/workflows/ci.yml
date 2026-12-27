@@ -4,33 +4,34 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "30 3 * * 1" # Mondays: finds commands that a new e2ectl release renamed.
+
+permissions:
+  contents: read
 
 jobs:
-  regression:
-    runs-on: ubuntu-latest
+  tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Run regression tests
-        run: bash tests/regression.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Skill, scripts and installer
+        run: node --test tests/*.test.mjs
 
-  version-sync:
+  commands:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify VERSION files match
-        run: |
-          ROOT_VERSION=$(cat VERSION | tr -d '[:space:]')
-          SKILL_VERSION=$(cat plugins/e2e/skills/use-e2e-cloud/VERSION | tr -d '[:space:]')
-          echo "Root VERSION:  $ROOT_VERSION"
-          echo "Skill VERSION: $SKILL_VERSION"
-          if [ "$ROOT_VERSION" != "$SKILL_VERSION" ]; then
-            echo "::error::VERSION files are out of sync. Both must match per CONTRIBUTING.md → Versioning."
-            exit 1
-          fi
-      - name: Verify CHANGELOG has matching entry
-        run: |
-          ROOT_VERSION=$(cat VERSION | tr -d '[:space:]')
-          if ! grep -q "^## \[$ROOT_VERSION\]" CHANGELOG.md; then
-            echo "::error::CHANGELOG.md is missing an entry for [$ROOT_VERSION]. Add one per CONTRIBUTING.md release checklist."
-            exit 1
-          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the latest e2ectl
+        run: npm install --global @e2enetworks-oss/e2ectl@latest
+      - name: Every command in the skill exists in the CLI
+        run: node tests/check-commands.mjs
