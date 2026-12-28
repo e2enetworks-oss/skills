@@ -121,3 +121,13 @@ test("the version is the same everywhere", () => {
     "CHANGELOG.md has no entry",
   );
 });
+
+test("AGENTS.md and CLAUDE.md both lead agents to the skill", () => {
+  for (const name of ["AGENTS.md", "CLAUDE.md"])
+    assert.ok(
+      read(join(ROOT, name)).includes(
+        "(plugins/e2e/skills/use-e2e-cloud/SKILL.md)",
+      ),
+      name,
+    );
+});
