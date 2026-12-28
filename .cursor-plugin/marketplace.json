@@ -1,0 +1,17 @@
+{
+  "name": "e2enetworks",
+  "owner": {
+    "name": "E2E Networks",
+    "url": "https://www.e2enetworks.com"
+  },
+  "metadata": {
+    "description": "E2E Networks plugins for coding agents"
+  },
+  "plugins": [
+    {
+      "name": "e2e",
+      "source": "plugins/e2e",
+      "description": "Run AI and cloud work on E2E Networks from your coding agent: open models with Token Factory, GPUs, training, servers and databases, on TIR and MyAccount."
+    }
+  ]
+}

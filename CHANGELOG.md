@@ -2,6 +2,34 @@
 
 All notable changes to `e2enetworks-skills` are documented here.
 
+## [0.3.0] - 2026-12-28
+
+A complete rebuild. The skill now covers TIR as well as MyAccount, and works with e2ectl 0.10.0 and later.
+
+### Added
+
+- A Token Factory guide: call open models by the token, with no GPU. The skill suggests it first for anything that calls a model
+- TIR guides: serve your own model, GPU containers, fine-tuning and training, servers and Kubernetes, databases, storage, costs and cleanup, and fixing failures
+- A docs guide: agents search the E2E docs and read the pages directly, and know where each price comes from
+- One-command setup: the installer adds the skill to your agents, installs the latest `e2ectl` and signs you in to TIR, MyAccount or both
+- Plugins for Claude Code, Codex and Cursor
+- Tests that compare every command in the skill with the real CLI, and every docs page with the docs site
+
+### Changed
+
+- New, separate work is suggested on TIR. Anything you already run on MyAccount stays there and is fully supported
+- MyAccount guides rewritten for the current commands: nodes, disks, networks, databases, load balancers, object storage and support tickets
+- The agent shows the price and waits for a yes before anything that costs money, and names what is lost before any delete
+
+### Fixed
+
+- Commands from 0.2.3 that newer versions of e2ectl refuse, such as `e2ectl node list` and the `--alias` option
+
+### Removed
+
+- The version check at the start of every session, and the `e2ectl-run.sh` wrapper
+- Installer options such as `install.sh codex`. The installer now sets up every agent at once
+
 ## [0.2.3] - 2026-06-04
 
 ### Added

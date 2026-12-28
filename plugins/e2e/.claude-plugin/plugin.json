@@ -1,9 +1,14 @@
 {
   "name": "e2e",
-  "version": "0.1.0",
-  "description": "e2ectl skill pack for CLI readiness, configuration, node lifecycle, and publishing workflows.",
-  "repository": "https://github.com/e2enetworks-oss/e2enetworks-skills",
+  "version": "0.3.0",
+  "description": "Run AI and cloud work on E2E Networks from your coding agent: open models with Token Factory, GPUs, training, servers and databases, on TIR and MyAccount.",
   "author": {
-    "name": "E2E Networks"
-  }
+    "name": "E2E Networks",
+    "url": "https://www.e2enetworks.com"
+  },
+  "homepage": "https://github.com/e2enetworks-oss/skills",
+  "repository": "https://github.com/e2enetworks-oss/skills",
+  "license": "MIT",
+  "keywords": ["e2e-networks", "tir", "gpu", "llm", "cloud"],
+  "privacyPolicyUrl": "https://www.e2enetworks.com/policies/privacy-policy"
 }

@@ -1,0 +1,20 @@
+{
+  "name": "e2enetworks",
+  "interface": {
+    "displayName": "E2E Networks"
+  },
+  "plugins": [
+    {
+      "name": "e2e",
+      "source": {
+        "source": "local",
+        "path": "./plugins/e2e"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

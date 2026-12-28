@@ -1,0 +1,94 @@
+# Fix something that failed
+
+Find the cause first, then fix one thing at a time.
+
+1. Read the status, then the events or logs. Quote the line that shows the cause.
+2. Match it below. If it is not here, read the product's troubleshooting page. This lists them all:
+   `curl -fsS https://docs.e2enetworks.com/llms.txt | grep '/troubleshooting/'`.
+3. Say what is wrong and what you want to change.
+4. Fix one thing, then test again.
+
+If it is still billing while broken and the fix will take a while, offer to stop it.
+
+## Model endpoint
+
+```bash
+e2ectl endpoint get <endpoint-id>
+e2ectl endpoint worker list <endpoint-id>
+e2ectl endpoint worker get <endpoint-id> <worker-name>
+e2ectl endpoint log list <endpoint-id> --worker-name <worker-name> --lines 300
+```
+
+A worker that crashes is started again, so the status can swing between `error` and `deploying` without ever
+being ready. Read the log instead of waiting.
+
+| What you see                                                        | Cause                                                 | Fix                                                                                                                                               |
+| ------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Deploying` for 15 minutes, log shows files downloading             | Normal for a big model                                | Wait, and check that the log is moving.                                                                                                           |
+| `Deploying` for much longer, no worker or no log                    | Waiting for a free GPU, or the worker keeps crashing  | `endpoint worker list`. Waiting (free of charge): offer another plan or location. Crashing: read the log.                                         |
+| `401` or `403` from Hugging Face, "gated", "not have access"        | Licence not accepted, or the token is wrong           | The owner of the token accepts the licence on the model's page. Or `e2ectl external-integration update <integration-id> --token-file ./hf-token`. |
+| `404` or "not a valid model identifier"                             | Model name is misspelt                                | Use the exact `organisation/name` from Hugging Face.                                                                                              |
+| `CUDA out of memory`, or "No available memory for the cache blocks" | The model does not fit                                | A lower `max_model_length`, then a smaller or 8-bit version, then a bigger GPU.                                                                   |
+| "max seq len is larger than the maximum number of tokens"           | Input length set too high for this GPU                | `max_model_length` at the number in the log, or lower.                                                                                            |
+| "No space left on device"                                           | Weights are bigger than the worker's disk             | A larger `--disk`.                                                                                                                                |
+| "architecture not supported"                                        | This framework version is too old for the model       | A newer version from `endpoint framework list`.                                                                                                   |
+| Custom container never becomes ready                                | It does not answer on port 8080, or only on 127.0.0.1 | Listen on `0.0.0.0:8080`.                                                                                                                         |
+| Image pull error                                                    | Wrong name or tag, or a private image                 | Check the name. Private images go through a TIR registry: `e2ectl registry list`.                                                                 |
+| `TIR_NO_CAPACITY`                                                   | No free GPU of this type                              | Another plan with `Available: yes`, or `--location Chennai`. Show the new price.                                                                  |
+
+**To change engine settings, disk, model or framework version,** the user opens the console: Endpoints,
+Actions, **Update Inference**. Or stop the endpoint, create a new one with the right settings, test it, then
+offer to delete the old one. For a bigger GPU:
+`e2ectl endpoint upgrade <endpoint-id> --plan-id <plan-id> --wait`.
+
+It is ready, but calls fail:
+
+| Reply           | Fix                                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401` or `403`  | Use the **auth token** from `e2ectl token create`, not the API key, as `Authorization: Bearer <token>`. For Token Factory use its own key.            |
+| `404`, no model | The model name must match `served_model` from `endpoint get --json`. For a model repository it is `/mnt/models`, and for a LoRA adapter `peft-model`. |
+| `404`, no path  | The address must include `/v1/chat/completions`.                                                                                                      |
+| `400`, length   | Input plus answer is longer than `max_model_length`.                                                                                                  |
+| `503`, or slow  | No worker is up yet. With a minimum of 0 workers the first call waits for the model to load.                                                          |
+
+## Token Factory
+
+See [when a call fails](token-factory.md#when-a-call-fails).
+
+## Container or VM
+
+```bash
+e2ectl container get <container-id>
+e2ectl container event list <container-id>
+e2ectl container log list <container-id> --lines 200
+```
+
+For a VM use `e2ectl vm get <vm-id>`.
+
+| What you see                                          | Cause and fix                                                                                                                                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stays on `waiting`                                    | Read the newest event: no free GPU, a slow image download, or a startup script that never ends. A script must put long work in the background.                                                    |
+| `ImagePullBackOff`                                    | The image name or tag is wrong, or it is private.                                                                                                                                                 |
+| Packages or files vanished after a restart            | Only `/home/jovyan` and mounted storage are kept. Use `pip install --user`, a virtual environment under `/home/jovyan`, or save the container as an image.                                        |
+| "ephemeral local storage usage exceeds", or `Evicted` | Too much was written outside `/home/jovyan`. Put models and checkpoints in `/home/jovyan` or on SFS. More room: `e2ectl container resize <container-id> --disk <GB>`.                             |
+| SSH: `Permission denied (publickey)`                  | The key on this computer is not one the container was given. Compare with `e2ectl container get <container-id>`, then `e2ectl container ssh-key attach <container-id> --ssh-key-id <ssh-key-id>`. |
+| SSH: `Connection refused` just after a start          | SSH takes about another minute. Try again.                                                                                                                                                        |
+| SSH: times out                                        | The security group does not open port 22: `e2ectl container security-group list <container-id>`.                                                                                                  |
+| `nvidia-smi` works but the program sees no GPU        | The program's CUDA build does not match the image. Start from a pre-built image that already has the framework.                                                                                   |
+
+## Everything else
+
+- **MyAccount:** a node that [cannot be reached](myaccount-nodes.md#a-node-cannot-be-reached), and
+  [databases and load balancers](myaccount-services.md).
+- **Training cluster:** `e2ectl training-cluster job list <cluster-id>`, then read the job's output file on
+  the login node. `node list` shows GPU errors.
+- **Kubernetes:** `e2ectl kubernetes get <cluster-id>` shows failed node pools. Delete a failed cluster once
+  you have what you need from it, to end its charge.
+- **Database:** `e2ectl database get <database-id>`. If you cannot connect, your address is probably missing
+  from `e2ectl database allowlist list <database-id>`.
+- **`TIR_LOCKED`, `TIR_BLOCKED`:** only E2E support can clear these.
+
+## When you are stuck
+
+After two fixes that did not help, tell the user what you saw and what you tried, and offer a
+[support ticket](support-tickets.md). Include the resource id, project, location, time and the exact error.
