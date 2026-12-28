@@ -92,8 +92,10 @@ test("no example puts a password or token on the command line", () => {
 test("pages only link to public sites", () => {
   const allowed = new Set([
     "docs.e2enetworks.com",
+    "myaccount.e2enetworks.com",
     "nodejs.org",
     "raw.githubusercontent.com",
+    "tir.e2enetworks.com",
     "www.e2enetworks.com",
   ]);
   for (const page of pages) {

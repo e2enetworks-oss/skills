@@ -4,7 +4,7 @@ description: Run AI and cloud work on E2E Networks (TIR and MyAccount) with the 
 license: MIT
 compatibility: Needs the e2ectl CLI 0.10 or later (Node.js 24 or later) and internet access.
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # Build and run on E2E Cloud
@@ -25,6 +25,19 @@ E2E has two platforms, and `e2ectl` runs both:
 - **Something new:** use TIR, and say why in one sentence. If they prefer MyAccount, use MyAccount. For MySQL,
   MariaDB, CDN, DNS and functions, use MyAccount: TIR does not have them.
 - **Unclear:** ask, "Is this for something you already run on MyAccount, or new?"
+
+## Check sign-in
+
+Before the first command, check the platform you will use:
+
+```bash
+e2ectl project list
+e2ectl myaccount project list
+```
+
+If `e2ectl` is missing or sign-in fails (exit 3 or 4), open [setup](references/setup.md) and walk the user
+through it, one step at a time. Then carry on with what they asked for. Questions about products, docs and
+prices need no sign-in.
 
 ## What are you trying to do?
 
@@ -90,8 +103,8 @@ curl -fsS https://docs.e2enetworks.com/tir/model-endpoints/how-to/set-workers-an
 
 ## How to work
 
-- **Start by looking.** `e2ectl project list` (TIR) or `e2ectl myaccount project list` shows that sign-in
-  works. Each command works in one project and location: say which, or add `--project-id` and `--location`.
+- **Say where you work.** Each command works in one project and location: tell the user which, or add
+  `--project-id` and `--location`.
 - **Creating:** show one summary and go ahead on the user's yes. Suggest hourly billing. For steady use, offer
   a committed plan with its full upfront price, and let the user choose what happens at the end: renew, hourly
   or delete.

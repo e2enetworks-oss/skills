@@ -26,8 +26,8 @@ curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts
 This adds the skill to your agents, installs [`e2ectl`](https://github.com/e2enetworks-oss/e2ectl), the command-line tool
 it uses, and offers to sign you in. Then start a new session in your agent and ask for what you need.
 
-Run it again to update. To remove the skill, put `| bash -s -- --remove` at the end instead of `| bash`.
-On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install).
+Run it again to update. To check what is installed, end the command with `| bash -s -- --status`. To remove the
+skill, use `--remove` in the same place. On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install).
 
 Prefer a plugin? Use one of these instead, then ask your agent to set up `e2ectl`:
 
@@ -39,6 +39,22 @@ claude plugin install e2e@e2enetworks
 # Codex
 codex plugin marketplace add e2enetworks-oss/skills
 codex plugin add e2e@e2enetworks
+```
+
+## Sign in
+
+The installer offers this. You can also ask your agent to "set up E2E", or do it yourself:
+
+1. Make an API key and token. One pair works for both platforms.
+   - [TIR](https://tir.e2enetworks.com): **Account settings** → **Project Management** → **Personal Access Tokens** →
+     **Create Token**
+   - [MyAccount](https://myaccount.e2enetworks.com): **API** → **Create new Token**, and tick **Write**
+2. Run one of these and paste the key and token when it asks:
+
+```bash
+e2ectl configure                              # TIR
+e2ectl configure --platform myaccount         # MyAccount
+e2ectl configure --platform tir myaccount     # both
 ```
 
 ## Safety

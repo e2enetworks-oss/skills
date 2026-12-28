@@ -6,6 +6,7 @@
 #
 # Options, after "bash -s --":
 #   --yes       do not ask questions
+#   --status    show what is installed and whether you are signed in
 #   --remove    take the skill out again
 
 set -euo pipefail
@@ -16,11 +17,21 @@ CLAUDE_FOLDER="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 BACKUPS="$HOME/.e2e/backups/$(date +%Y-%m-%dT%H-%M-%S)"
 
 ASK=true
-REMOVE=false
+ACTION=install
+AGENTS=all # or "claude", or "others"
 DOWNLOAD=""
 
 say() { printf '%s\n' "$*"; }
 stop() { printf '\n%s\n' "$*" >&2; exit 1; }
+
+show_help() {
+  say "Adds the E2E skill to your coding agents and installs e2ectl. Run it again to update."
+  say ""
+  say "  --yes       Do not ask questions"
+  say "  --status    Show what is installed and whether you are signed in"
+  say "  --remove    Take the skill out again"
+  say "  --help      Show this help"
+}
 
 # With "curl | bash" the script itself is on stdin, so answers come from the terminal.
 has_terminal() { { : </dev/tty; } 2>/dev/null; }
@@ -45,8 +56,26 @@ Nothing was changed."
 
 # Claude Code reads its own folder. Codex, Cursor, OpenCode, Copilot and Antigravity share one.
 skill_folders() {
-  say "$HOME/.agents/skills"
-  if [ -d "$CLAUDE_FOLDER" ] || command -v claude >/dev/null; then say "$CLAUDE_FOLDER/skills"; fi
+  if [ "$AGENTS" != claude ]; then say "$HOME/.agents/skills"; fi
+  if [ "$AGENTS" != others ] && has_claude; then say "$CLAUDE_FOLDER/skills"; fi
+}
+
+has_claude() { [ -d "$CLAUDE_FOLDER" ] || command -v claude >/dev/null; }
+
+choose_agents() {
+  say "This adds the E2E skill to your coding agents and installs e2ectl, the tool it uses."
+  say ""
+  say "Which agents should have the skill?"
+  say "  1) All of them"
+  say "  2) Claude Code"
+  say "  3) Codex, Cursor, OpenCode, Copilot and Antigravity"
+  say "  4) None, stop here"
+  case "$(ask "Choose [1]:")" in
+    "" | 1) ;;
+    2) AGENTS=claude; mkdir -p "$CLAUDE_FOLDER" ;;
+    3) AGENTS=others ;;
+    *) say "Nothing was changed."; exit ;;
+  esac
 }
 
 # Moves every copy of the skill to the backups, from where this and earlier versions put it.
@@ -101,12 +130,41 @@ If it says EACCES, let npm use a folder of your own, then run this again:
   say "Installed e2ectl $(e2ectl --version)"
 }
 
+# Tries the saved key, because an old one may no longer work.
+works_on_tir() { e2ectl project list </dev/null >/dev/null 2>&1; }
+works_on_myaccount() { e2ectl myaccount project list </dev/null >/dev/null 2>&1; }
+
+show_sign_in() {
+  if works_on_tir; then say "TIR: signed in"; else say "TIR: not signed in"; fi
+  if works_on_myaccount; then say "MyAccount: signed in"; else say "MyAccount: not signed in"; fi
+}
+
+show_how_to_make_a_key() {
+  say ""
+  say "First, make an API key and token:"
+  if [ "$1" = myaccount ]; then
+    say "  1. Open https://myaccount.e2enetworks.com and select API in the sidebar"
+    say "  2. Select Create new Token, type a name and tick Write"
+    say "  3. Select Generate, and copy the API Key and the Auth Token"
+  else
+    say "  1. Open https://tir.e2enetworks.com and go into your project"
+    say "  2. Select Account settings, then Project Management, then Personal Access Tokens"
+    say "  3. Select Create Token, and copy the API key and the Auth token"
+  fi
+  say ""
+  say "Then paste them here. Nothing shows while you paste."
+}
+
 sign_in() {
-  if [ -f "$HOME/.e2e/config.json" ] || [ -n "${E2E_API_KEY:-}" ]; then return; fi
   local platforms=""
+  say ""
+  if works_on_tir || works_on_myaccount; then
+    show_sign_in
+    say "To change it: e2ectl configure --platform tir myaccount"
+    return
+  fi
   if "$ASK"; then
-    say ""
-    say "Which part of E2E do you use?"
+    say "Sign in to E2E. Which do you use?"
     say "  1) TIR: AI models, GPUs and new servers"
     say "  2) MyAccount: nodes you already have"
     say "  3) Both"
@@ -117,11 +175,57 @@ sign_in() {
       3) platforms="tir myaccount" ;;
     esac
   fi
-  # shellcheck disable=SC2086 # two platforms are two words
-  if [ -n "$platforms" ] && e2ectl configure --platform $platforms </dev/tty; then return; fi
+  if [ -n "$platforms" ]; then
+    show_how_to_make_a_key "$platforms"
+    # shellcheck disable=SC2086 # two platforms are two words
+    if e2ectl configure --platform $platforms </dev/tty; then return; fi
+    say ""
+  fi
+  say "To sign in later, ask your agent to set up E2E, or run:"
+  say "  e2ectl configure                         for TIR"
+  say "  e2ectl configure --platform myaccount    for MyAccount"
+}
+
+show_status() {
+  local folder found=false
+  while read -r folder; do
+    if [ -f "$folder/$SKILL/VERSION" ]; then
+      say "Skill $(cat "$folder/$SKILL/VERSION") in $folder"
+      found=true
+    fi
+  done <<<"$(skill_folders)"
+  if ! "$found"; then say "The skill is not installed."; fi
+
+  if ! command -v e2ectl >/dev/null; then
+    say "e2ectl is not installed."
+    return
+  fi
+  say "e2ectl $(e2ectl --version)"
+  show_sign_in
+}
+
+remove_skill() {
+  if "$ASK"; then
+    case "$(ask "Remove the E2E skill from your agents? [Y/n]")" in
+      "" | [Yy]*) ;;
+      *) say "Nothing was changed."; return ;;
+    esac
+  fi
+  put_away_old_copies
+  if [ ! -d "$BACKUPS" ]; then say "The skill is not installed."; return; fi
+  say "Removed the skill. A copy is in $BACKUPS. To remove e2ectl too:"
+  say "  npm uninstall --global @e2enetworks-oss/e2ectl"
+}
+
+install_all() {
+  require_node
+  if "$ASK"; then choose_agents; fi
+  download_skill
+  add_skill
+  install_cli
+  sign_in
   say ""
-  say "To sign in later: e2ectl configure"
-  say "For MyAccount:    e2ectl configure --platform myaccount"
+  say "Ready. Start a new session in your agent and ask: What am I running on E2E?"
 }
 
 main() {
@@ -129,36 +233,20 @@ main() {
   for option in "$@"; do
     case "$option" in
       --yes | -y) ASK=false ;;
-      --remove) REMOVE=true ;;
-      *) stop "There is no option $option. Use --yes or --remove." ;;
+      --status) ACTION=status ;;
+      --remove) ACTION=remove ;;
+      --help | -h) show_help; return ;;
+      *) stop "There is no option $option. Use --help to see them." ;;
     esac
   done
   # An agent or a script has no terminal, so there is nobody to ask.
   if ! has_terminal; then ASK=false; fi
 
-  if "$REMOVE"; then
-    put_away_old_copies
-    if [ ! -d "$BACKUPS" ]; then say "The skill is not installed."; return; fi
-    say "Removed the skill. A copy is in $BACKUPS. To remove e2ectl too:"
-    say "  npm uninstall --global @e2enetworks-oss/e2ectl"
-    return
-  fi
-
-  require_node
-  if "$ASK"; then
-    say "This adds the E2E skill to your coding agents and installs e2ectl, the tool it uses."
-    case "$(ask "Continue? [Y/n]")" in
-      "" | [Yy]*) ;;
-      *) say "Nothing was changed."; return ;;
-    esac
-  fi
-
-  download_skill
-  add_skill
-  install_cli
-  sign_in
-  say ""
-  say "Ready. Start a new session in your agent and ask: What am I running on E2E?"
+  case "$ACTION" in
+    status) show_status ;;
+    remove) remove_skill ;;
+    install) install_all ;;
+  esac
 }
 
 # Keep this on the last line: if the download is cut short, nothing runs.

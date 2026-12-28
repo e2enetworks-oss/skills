@@ -19,9 +19,30 @@ curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts
 It needs Node.js 24 or later. If `node --version` is older, the user updates Node first, from
 https://nodejs.org or with the version manager they already use.
 
-## 2. Sign in
+## 2. Make a key
 
-Ask the user to run this in their own terminal:
+The user needs an API key and an auth token. One pair works for both platforms. Give them the steps for the
+platform they use:
+
+**TIR**
+
+1. Open <https://tir.e2enetworks.com> and go into the project.
+2. Select **Account settings** at the bottom of the side menu.
+3. In **Project Management**, open **Personal Access Tokens** and select **Create Token**.
+4. Keep the suggested name and select **Create Token** again.
+5. Keep the page open. It shows the **API key** and the **Auth token**.
+
+**MyAccount**
+
+1. Open <https://myaccount.e2enetworks.com> and select **API** in the sidebar.
+2. Select **Create new Token**, type a name, and tick **Write** so that it can create and change things.
+3. Select **Generate**. Copy the **API Key** and the **Auth Token** now: they are shown only once.
+
+No account yet? Sign up at <https://myaccount.e2enetworks.com/accounts/signup>, for either platform.
+
+## 3. Sign in
+
+The user runs this in their own terminal, so the key stays out of the chat:
 
 | They use  | Command                                     |
 | --------- | ------------------------------------------- |
@@ -29,17 +50,10 @@ Ask the user to run this in their own terminal:
 | MyAccount | `e2ectl configure --platform myaccount`     |
 | Both      | `e2ectl configure --platform tir myaccount` |
 
-It asks for an API key and an auth token (typing is hidden), then the project and location. One key and token
-works for both platforms. Give the user the page for the platform they use:
+They paste the API key, then the auth token. Nothing shows while they paste. Then they choose a project and a
+location. Ask them to tell you when it is done.
 
-| They need       | TIR                                                                                                | MyAccount                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| A key and token | `https://docs.e2enetworks.com/tir/personal-access-tokens/how-to/create-a-personal-access-token.md` | `https://docs.e2enetworks.com/myaccount/account/how-to/create-an-api-token.md` |
-| A new account   | `https://docs.e2enetworks.com/tir/tir-portal/how-to/sign-up-and-set-up-your-account.md`            | `https://docs.e2enetworks.com/myaccount/account/get-started.md`                |
-
-On MyAccount, the user ticks **Write** when making the token, so that it can create and change things.
-
-## 3. Check it worked
+## 4. Check it worked
 
 ```bash
 e2ectl project list
@@ -78,8 +92,8 @@ No saved sign-in is needed. Put these in the CI system's secret store: `E2E_API_
 
 | What you see                         | Do                                                                                                     |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Exit 3, key or token refused         | The user makes a new key and token, and signs in again (step 2).                                       |
-| Exit 4, no account or project chosen | Step 3.                                                                                                |
+| Exit 3, key or token refused         | The user makes a new key and token, and signs in again (steps 2 and 3).                                |
+| Exit 4, no account or project chosen | Step 4.                                                                                                |
 | `TIR_FORBIDDEN`                      | A project lead gives the user a role that allows it.                                                   |
 | `TIR_ACCOUNT_STATE`                  | Email, identity check or account status. Read the message; the user finishes that step in the console. |
 | `TIR_INSUFFICIENT_CREDIT`            | The user adds credit in the TIR console.                                                               |

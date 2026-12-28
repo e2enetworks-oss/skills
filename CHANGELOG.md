@@ -2,6 +2,18 @@
 
 All notable changes to `e2enetworks-skills` are documented here.
 
+## [0.3.1] - 2026-12-29
+
+### Added
+
+- The skill checks sign-in before the first command. If it does not work, the agent walks you through making a key and signing in, then carries on with what you asked for
+- Installer: choose which agents get the skill, `--status` and `--help`
+
+### Fixed
+
+- The installer skipped sign-in when an old key was saved, even if E2E no longer accepted it. It now tries the key
+- `--remove` asks before it removes the skill
+
 ## [0.3.0] - 2026-12-28
 
 A complete rebuild. The skill now covers TIR as well as MyAccount, and works with e2ectl 0.10.0 and later.
