@@ -13,12 +13,13 @@ plugins/e2e/
     SKILL.md                                         rules, and which guide to open
     references/                                      one guide for each kind of job
     scripts/                                         test-endpoint and check-dataset
-scripts/install.sh                                   the curl installer
+scripts/install.sh                                   the curl installer: runs scripts/setup, then installs e2ectl
+scripts/setup/                                       adds the skill and MCP servers to each agent
 tests/                                               all checks, plus prompts.md for checking by hand
 ```
 
-`e2ectl setup agent` lives in the [e2ectl repo](https://github.com/e2enetworks-oss/e2ectl), which carries a
-copy of this skill in its npm package. That way the skill always matches the CLI it is installed with.
+The skill installs [e2ectl](https://github.com/e2enetworks-oss/e2ectl), never the other way round: the CLI knows
+nothing about this repo.
 
 ## Test
 
@@ -32,6 +33,9 @@ node tests/check-commands.mjs    # every command in the skill, against the real 
 No E2E account is needed, and nothing is created.
 
 To try your version in Claude Code: `claude --plugin-dir plugins/e2e`.
+
+To see what the setup would do on your computer: `node scripts/setup/index.mjs --dry-run`. To try the whole
+installer from a pushed branch: `E2E_SKILLS_REF=<branch> bash scripts/install.sh`.
 
 If you change SKILL.md, also go through [tests/prompts.md](tests/prompts.md) with an agent.
 
@@ -55,7 +59,6 @@ differ, or if `CHANGELOG.md` has no entry.
 
 1. Change the version everywhere and add the changelog entry.
 2. Open a pull request to `main`.
-3. After it is merged, copy the skill into `e2ectl` (`npm run skill:sync -- <this folder>` there) and release the CLI.
 
 **Merging to `main` reaches people at once.** The curl command and the plugins read from `main`, and version 0.2
 of the skill offers its users an upgrade when `VERSION` changes. If a guide needs a new CLI command, release the CLI first.

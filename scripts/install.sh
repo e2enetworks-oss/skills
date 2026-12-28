@@ -1,22 +1,29 @@
 #!/usr/bin/env bash
 # Sets up your coding agents for E2E Networks:
-#   1. installs the latest e2ectl command-line tool from npm
-#   2. runs "e2ectl setup agent", which adds the E2E skill and the docs and pricing
-#      MCP servers to the agents it finds (Claude Code, Codex, Cursor and others)
+#   1. adds the E2E skill and the docs and pricing MCP servers to the agents it finds
+#      (Claude Code, Codex, Cursor and others)
+#   2. installs the latest e2ectl, the command-line tool the skill uses
 #
 # It asks before each step, never uses sudo, and is safe to run again.
 #
 #   curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts/install.sh | bash
 #
 # Without questions, for scripts:   ... | bash -s -- --yes
-# Other options go to "e2ectl setup agent", for example --agent claude-code or --no-mcp.
-# Undo:   e2ectl setup agent --remove
+# See what is installed:            ... | bash -s -- --status
+# Undo:                             ... | bash -s -- --remove
 
 set -euo pipefail
 
 PACKAGE="@e2enetworks-oss/e2ectl"
 MINIMUM_NODE=24
+# Another branch or tag, to try a change before it is merged.
+SKILLS_REF="${E2E_SKILLS_REF:-main}"
+SKILLS_ARCHIVE="https://codeload.github.com/e2enetworks-oss/skills/tar.gz/$SKILLS_REF"
+SETUP_PARTLY_DONE=3
+
 ASSUME_YES=false
+INSTALL_CLI=true
+DOWNLOAD_FOLDER=""
 
 say() { printf '%s\n' "$*"; }
 
@@ -26,13 +33,18 @@ stop() {
 }
 
 print_help() {
-  say "Usage: install.sh [--yes] [options for \"e2ectl setup agent\"]"
+  say "Usage: install.sh [options]"
   say ""
-  say "Installs the latest e2ectl, then adds the E2E skill and the docs and pricing"
-  say "MCP servers to your coding agents."
+  say "Adds the E2E skill and the docs and pricing MCP servers to your coding agents,"
+  say "then installs the latest e2ectl, which the skill uses."
   say ""
-  say "  --yes      Do not ask any questions"
-  say "  --help     Show this help"
+  say "  --yes           Do not ask any questions"
+  say "  --agent <name>  Set up this agent. Repeat for more. Default: those found here"
+  say "  --no-mcp        Leave the MCP servers alone"
+  say "  --dry-run       Show what would change in your agents, and stop"
+  say "  --status        Show what is installed in your agents, and stop"
+  say "  --remove        Take the skill and the MCP servers out again. Keeps e2ectl"
+  say "  --help          Show this help"
 }
 
 # With "curl | bash" the script itself is on stdin, so answers are read from the terminal.
@@ -57,7 +69,7 @@ require_node() {
 
   local found="Node.js was not found."
   if [ "$major" -gt 0 ]; then found="You have Node.js $major."; fi
-  stop "e2ectl needs Node.js $MINIMUM_NODE or later. $found Nothing was changed.
+  stop "This needs Node.js $MINIMUM_NODE or later. $found Nothing was changed.
 
 Install it from https://nodejs.org, or with a version manager you already use:
   nvm install $MINIMUM_NODE      or      fnm install $MINIMUM_NODE
@@ -71,7 +83,8 @@ Only Claude Code, without the command-line tool? This adds the skill and MCP ser
 install_cli() {
   say "Installing the latest e2ectl..."
   if ! npm install --global --no-fund --no-audit --loglevel=error "$PACKAGE@latest"; then
-    stop "npm could not install e2ectl. The reason is above.
+    stop "npm could not install e2ectl. The reason is above. Your agents are set up, but the
+skill needs e2ectl to work.
 
 If it says EACCES, npm's global folder belongs to the system. Do not use sudo. Use a
 folder of your own instead, then run this installer again:
@@ -88,17 +101,24 @@ Add npm's folder to your PATH: $(npm prefix --global)/bin"
   say "Installed e2ectl $(e2ectl --version)."
 }
 
-set_up_agents() {
-  if ! e2ectl setup agent --help >/dev/null 2>&1; then
-    stop "This release of e2ectl does not have \"setup agent\" yet, so the skill was not added.
-Your agents were not changed. Try again after the next e2ectl release."
-  fi
+remove_download() {
+  if [ -n "$DOWNLOAD_FOLDER" ]; then rm -r "$DOWNLOAD_FOLDER"; fi
+}
 
-  if "$ASSUME_YES"; then
-    e2ectl setup agent --yes "$@" </dev/null
-  else
-    e2ectl setup agent "$@" </dev/tty
+download_skill() {
+  DOWNLOAD_FOLDER="$(mktemp -d)"
+  trap remove_download EXIT
+  if ! curl -fsSL "$SKILLS_ARCHIVE" | tar -xz -C "$DOWNLOAD_FOLDER" --strip-components 1; then
+    stop "The skill could not be downloaded from GitHub. The reason is above.
+Nothing was changed. Check your connection, then run this installer again."
   fi
+}
+
+# Returns what the setup script returned.
+set_up_agents() {
+  local answers=/dev/null
+  if has_terminal; then answers=/dev/tty; fi
+  node "$DOWNLOAD_FOLDER/scripts/setup/index.mjs" "$@" <"$answers"
 }
 
 offer_sign_in() {
@@ -118,13 +138,17 @@ main() {
     case "$argument" in
       -h | --help) print_help; exit 0 ;;
       -y | --yes) ASSUME_YES=true ;;
+      --status | --remove | --dry-run) INSTALL_CLI=false ;;
     esac
-    # --yes is added back in set_up_agents.
-    shift
-    case "$argument" in -y | --yes) ;; *) set -- "$@" "$argument" ;; esac
   done
 
   require_node
+  if ! "$INSTALL_CLI"; then
+    download_skill
+    set_up_agents "$@"
+    exit
+  fi
+
   if ! "$ASSUME_YES" && ! has_terminal; then
     stop "This installer asks before it changes anything, and there is no terminal to ask in.
 Nothing was changed. Run it in your own terminal, or add --yes to accept everything:
@@ -132,16 +156,23 @@ Nothing was changed. Run it in your own terminal, or add --yes to accept everyth
   fi
 
   say "This sets up your coding agents for E2E Networks:"
-  say "  1. install the latest e2ectl from npm"
-  say "  2. add the E2E skill and the docs and pricing MCP servers to your agents"
+  say "  1. add the E2E skill and the docs and pricing MCP servers to your agents"
+  say "  2. install the latest e2ectl from npm, which the skill uses"
   if ! confirm "Continue?"; then
     say "Nothing was changed."
     exit 0
   fi
 
+  download_skill
+  local setup_result=0
+  set_up_agents "$@" || setup_result=$?
+  if [ "$setup_result" -ne 0 ] && [ "$setup_result" -ne "$SETUP_PARTLY_DONE" ]; then
+    exit "$setup_result"
+  fi
+  say ""
   install_cli
-  set_up_agents "$@"
   offer_sign_in
+  exit "$setup_result"
 }
 
 # Keep this on the last line: if the download is cut short, nothing runs.

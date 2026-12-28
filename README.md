@@ -22,18 +22,19 @@ You need [Node.js](https://nodejs.org) 24 or later.
 curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts/install.sh | bash
 ```
 
-This installs the [`e2ectl`](https://github.com/e2enetworks-oss/e2ectl) command-line tool, adds the skill and the
-E2E docs and pricing MCP servers to your agents, and offers to sign you in. It asks before it changes anything.
-Then start a new session in your agent.
+This adds the skill and the E2E docs and pricing MCP servers to your agents, installs the
+[`e2ectl`](https://github.com/e2enetworks-oss/e2ectl) command-line tool that the skill uses, and offers to sign you
+in. It asks before it changes anything. Then start a new session in your agent.
 
-On Windows, run `npm install -g @e2enetworks-oss/e2ectl`, then `e2ectl setup agent`.
+To update, run it again. To check or undo it, add an option at the end:
 
-| To              | Run                           |
-| --------------- | ----------------------------- |
-| Sign in         | `e2ectl configure`            |
-| Update          | the install command again     |
-| Check the setup | `e2ectl setup agent --status` |
-| Remove it       | `e2ectl setup agent --remove` |
+| To              | End the command with     |
+| --------------- | ------------------------ |
+| Check the setup | `\| bash -s -- --status` |
+| Remove it       | `\| bash -s -- --remove` |
+| Skip questions  | `\| bash -s -- --yes`    |
+
+On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install).
 
 Only want the Claude Code plugin? `/plugin install e2e --marketplace e2enetworks-oss/skills`
 

@@ -11,7 +11,7 @@ A complete rebuild. The skill now covers TIR as well as MyAccount, and works wit
 - A Token Factory guide: call open models by the token, with no GPU. The skill suggests it first for anything that calls a model
 - TIR guides: serve your own model, GPU containers, fine-tuning and training, servers and Kubernetes, databases, storage, costs and cleanup, and fixing failures
 - Two MCP servers for agents: E2E docs search and E2E prices
-- One-command setup: the installer gets the latest `e2ectl`, then `e2ectl setup agent` adds the skill and the MCP servers to your agents
+- One-command setup: the installer adds the skill and the MCP servers to your agents, then installs the latest `e2ectl`. It can also show the status and remove everything
 - Plugins for Claude Code, Codex and Cursor
 - `test-endpoint`, which sends a model a real request, and `check-dataset`, which checks training data before you pay for a GPU
 - A test that compares every command in the skill with the real CLI

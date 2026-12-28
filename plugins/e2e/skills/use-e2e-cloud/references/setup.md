@@ -9,8 +9,8 @@ terminal. You never see the key or the token.
 e2ectl --version
 ```
 
-If it is missing, give the user this command. It installs the CLI, this skill and the two MCPs, and
-asks before each change:
+If it is missing, give the user this command. It adds this skill and the two MCPs, installs the CLI,
+and asks before each change:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts/install.sh | bash
