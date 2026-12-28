@@ -4,17 +4,17 @@ All notable changes to `e2enetworks-skills` are documented here.
 
 ## [0.3.0] - 2026-12-28
 
-A complete rebuild. The skill now covers TIR as well as MyAccount, and works with e2ectl 0.9.0 and later.
+A complete rebuild. The skill now covers TIR as well as MyAccount, and works with e2ectl 0.10.0 and later.
 
 ### Added
 
 - A Token Factory guide: call open models by the token, with no GPU. The skill suggests it first for anything that calls a model
 - TIR guides: serve your own model, GPU containers, fine-tuning and training, servers and Kubernetes, databases, storage, costs and cleanup, and fixing failures
-- Two MCP servers for agents: E2E docs search and E2E prices
-- One-command setup: the installer adds the skill and the MCP servers to your agents, then installs the latest `e2ectl`. It can also show the status and remove everything
+- A docs guide: agents search the E2E docs and read the pages directly, and know where each price comes from
+- One-command setup: the installer adds the skill to your agents, installs the latest `e2ectl` and signs you in to TIR, MyAccount or both. It can also show the status and remove everything
 - Plugins for Claude Code, Codex and Cursor
 - `test-endpoint`, which sends a model a real request, and `check-dataset`, which checks training data before you pay for a GPU
-- A test that compares every command in the skill with the real CLI
+- Tests that compare every command in the skill with the real CLI, and every docs page with the docs site
 
 ### Changed
 
@@ -24,7 +24,7 @@ A complete rebuild. The skill now covers TIR as well as MyAccount, and works wit
 
 ### Fixed
 
-- Commands from 0.2.3 that e2ectl 0.9.0 refuses, such as `e2ectl node list` and the `--alias` option
+- Commands from 0.2.3 that newer versions of e2ectl refuse, such as `e2ectl node list` and the `--alias` option
 
 ### Removed
 

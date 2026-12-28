@@ -6,15 +6,17 @@
 // Usage: node tests/check-commands.mjs            (uses e2ectl from PATH)
 //        E2ECTL=/path/to/e2ectl node tests/check-commands.mjs
 
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 const SKILL = fileURLToPath(
   new URL("../plugins/e2e/skills/use-e2e-cloud/", import.meta.url),
 );
 const CLI = process.env.E2ECTL ?? "e2ectl";
+const execFileAsync = promisify(execFile);
 const GLOBAL_OPTIONS = new Set(["--json", "--no-input", "--help", "--version"]);
 
 // Splits like a shell, but keeps <placeholders> with spaces in one piece.
@@ -77,6 +79,7 @@ export function parseHelp(text) {
     )?.[1];
     options.set(match[1], {
       takesValue: Boolean(match[2]),
+      takesMany: match[2]?.includes("...") ?? false,
       required: description.includes("(required)"),
       choices: choices
         ? [...choices.matchAll(/"([^"]+)"/g)].map((choice) => choice[1])
@@ -90,19 +93,27 @@ export function parseHelp(text) {
   return { subcommands, options, ids };
 }
 
+async function runCli(args) {
+  const { stdout } = await execFileAsync(CLI, args, {
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+  return stdout;
+}
+
 const helpCache = new Map();
 
 function help(path) {
   const key = path.join(" ");
-  if (!helpCache.has(key)) {
-    const text = execFileSync(CLI, [...path, "--help"], {
-      encoding: "utf8",
-      env: { ...process.env, NO_COLOR: "1" },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    helpCache.set(key, parseHelp(text));
-  }
+  if (!helpCache.has(key))
+    helpCache.set(key, runCli([...path, "--help"]).then(parseHelp));
   return helpCache.get(key);
+}
+
+function valuesAfter(words, index, takesMany) {
+  const rest = words.slice(index + 1);
+  const nextOption = rest.findIndex((word) => word.startsWith("--"));
+  const values = nextOption === -1 ? rest : rest.slice(0, nextOption);
+  return takesMany ? values : values.slice(0, 1);
 }
 
 function checkOptions(words, spec, complete) {
@@ -126,18 +137,18 @@ function checkOptions(words, spec, complete) {
     given.add(word);
     if (!option.takesValue) continue;
 
-    index += 1;
-    const value = words[index];
-    if (value === undefined || value.startsWith("--")) {
-      problems.push(`${word} has no value`);
-    } else if (
-      option.choices &&
-      !value.startsWith("<") &&
-      !option.choices.includes(value)
-    ) {
-      problems.push(
-        `${word} does not take "${value}" (choices: ${option.choices.join(", ")})`,
-      );
+    const values = valuesAfter(words, index, option.takesMany);
+    index += values.length;
+    if (values.length === 0) problems.push(`${word} has no value`);
+    for (const value of values) {
+      if (
+        option.choices &&
+        !value.startsWith("<") &&
+        !option.choices.includes(value)
+      )
+        problems.push(
+          `${word} does not take "${value}" (choices: ${option.choices.join(", ")})`,
+        );
     }
   }
 
@@ -155,16 +166,16 @@ function checkOptions(words, spec, complete) {
   return problems;
 }
 
-export function checkCommand({ text, complete }, readHelp = help) {
+export async function checkCommand({ text, complete }, readHelp = help) {
   const words = splitWords(text).slice(1);
   while (GLOBAL_OPTIONS.has(words[0])) words.shift();
   if (words.length === 0 || words[0] === "<command>") return [];
 
   const path = [];
-  while (words.length > 0 && readHelp(path).subcommands.has(words[0]))
+  while (words.length > 0 && (await readHelp(path)).subcommands.has(words[0]))
     path.push(words.shift());
 
-  const spec = readHelp(path);
+  const spec = await readHelp(path);
   if (spec.subcommands.size > 0) {
     const next = words[0];
     const isPattern = next?.startsWith("<") && !complete;
@@ -181,25 +192,29 @@ function markdownFiles() {
   return ["SKILL.md", ...guides];
 }
 
-function main() {
-  let count = 0;
-  let failures = 0;
-  for (const file of markdownFiles()) {
-    for (const command of findCommands(
-      readFileSync(join(SKILL, file), "utf8"),
-    )) {
-      count += 1;
-      for (const problem of checkCommand(command)) {
-        failures += 1;
-        console.error(`${file}: ${problem}\n    ${command.text}`);
-      }
-    }
+async function checkGuide(file) {
+  const commands = findCommands(readFileSync(join(SKILL, file), "utf8"));
+  const problems = [];
+  for (const command of commands) {
+    for (const problem of await checkCommand(command))
+      problems.push(`${file}: ${problem}\n    ${command.text}`);
   }
-  const version = execFileSync(CLI, ["--version"], { encoding: "utf8" }).trim();
-  console.log(
-    `${count} commands checked against e2ectl ${version}. Problems: ${failures}.`,
-  );
-  if (failures > 0 || count === 0) process.exitCode = 1;
+  return { count: commands.length, problems };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+// The guides are checked side by side, because most of the time goes into
+// waiting for the CLI to start.
+async function main() {
+  const guides = await Promise.all(markdownFiles().map(checkGuide));
+  const problems = guides.flatMap((guide) => guide.problems);
+  const count = guides.reduce((total, guide) => total + guide.count, 0);
+  for (const problem of problems) console.error(problem);
+
+  const version = (await runCli(["--version"])).trim();
+  console.log(
+    `${count} commands checked against e2ectl ${version}. Problems: ${problems.length}.`,
+  );
+  if (problems.length > 0 || count === 0) process.exitCode = 1;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

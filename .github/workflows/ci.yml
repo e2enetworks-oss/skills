@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "30 3 * * 1" # Mondays: finds commands that a new e2ectl release renamed.
+    - cron: "30 3 * * 1" # Mondays: finds commands and docs pages that were renamed.
 
 permissions:
   contents: read
@@ -32,3 +32,6 @@ jobs:
         run: npm install --global @e2enetworks-oss/e2ectl@latest
       - name: Every command in the skill exists in the CLI
         run: node tests/check-commands.mjs
+      - name: Every docs page in the skill exists
+        if: always()
+        run: node tests/check-docs.mjs

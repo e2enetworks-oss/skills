@@ -94,6 +94,7 @@ test("pages only link to public sites", () => {
     "docs.e2enetworks.com",
     "nodejs.org",
     "raw.githubusercontent.com",
+    "www.e2enetworks.com",
   ]);
   for (const page of pages) {
     const text = read(page);
@@ -119,15 +120,4 @@ test("the version is the same everywhere", () => {
     read(join(ROOT, "CHANGELOG.md")).includes(`## [${version}]`),
     "CHANGELOG.md has no entry",
   );
-});
-
-test("the plugins point to the public MCP addresses and nothing else", () => {
-  const { mcpServers } = readJson(join(PLUGIN, ".mcp.json"));
-  assert.deepEqual(mcpServers, {
-    "e2e-docs": { type: "http", url: "https://docs.e2enetworks.com/mcp/docs" },
-    "e2e-pricing": {
-      type: "http",
-      url: "https://docs.e2enetworks.com/mcp/pricing",
-    },
-  });
 });

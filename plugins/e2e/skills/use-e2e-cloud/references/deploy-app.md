@@ -25,19 +25,42 @@ configuration or take its port.
 
 Say your plan in two or three lines and get a yes.
 
-## 2. Copy the code
+## 2. Prepare the server and copy the code
+
+Install only what the project needs. On Ubuntu or Debian, for nginx and a free certificate:
 
 ```bash
-rsync -az --exclude .git --exclude node_modules --exclude .env ./ root@<address>:/var/www/<app>/
+ssh root@<address> 'apt-get update && apt-get install -y rsync nginx certbot python3-certbot-nginx'
 ```
 
-Do not copy `.env` along with the code, and do not delete files on the server to make the two match.
+For Node.js, Python or Docker, use the version the project asks for (`.nvmrc`, `engines`, `Dockerfile`) and the
+steps on its own site. The version in Ubuntu is often too old.
+
+Copy only the files that git knows. This leaves out keys, `.env` files, `node_modules` and local builds:
+
+```bash
+git ls-files -z | rsync -az --from0 --files-from=- ./ root@<address>:/var/www/<app>/
+```
+
+New files that were never added to git are not copied: check with `git status`. If a secret is in git, stop and tell
+the user. If the project does not use git, run `rsync -azn --itemize-changes` first with an `--exclude` for each of
+`.env*`, `*.env`, `*-key.json`, `*-token.json`, `*.pem`, `node_modules`, `.next`, `dist` and `.git`. Read the list, then
+run it without `n`. Do not delete files on the server to make the two match.
+
 Settings and passwords go in their own file, readable by root only:
 
 ```bash
-scp ./production.env root@<address>:/etc/<app>.env
-ssh root@<address> 'chmod 600 /etc/<app>.env'
+ssh root@<address> 'umask 077; cat > /etc/<app>.env' < ./production.env
 ```
+
+Then make a user for the app, install its packages and build it on the server, for example:
+
+```bash
+ssh root@<address> 'useradd --system --create-home <app>; chown -R <app>: /var/www/<app>'
+ssh root@<address> 'cd /var/www/<app> && sudo -u <app> npm ci && sudo -u <app> npm run build'
+```
+
+A build can run out of memory on a small server. Then build on the user's computer and upload the result.
 
 ## 3. Run it as a service
 
@@ -62,8 +85,7 @@ RestartSec=5
 WantedBy=multi-user.target
 ```
 
-Make a user for the app with `useradd --system <app>`, and do not run the app as root. It listens on
-`127.0.0.1`; only nginx is open to the internet.
+Do not run the app as root. It listens on `127.0.0.1`; only nginx is open to the internet.
 
 ```bash
 ssh root@<address> 'systemctl daemon-reload && systemctl enable --now <app>'

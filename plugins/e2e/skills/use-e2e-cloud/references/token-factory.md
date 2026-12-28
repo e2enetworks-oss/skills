@@ -12,9 +12,9 @@ moving an app off OpenAI. Move to [their own GPU](serve-model.md) only when:
 ## 1. Pick a model
 
 ```bash
-e2ectl tir token-factory model list --search <name>
-e2ectl tir token-factory model list --sort input-price --order asc
-e2ectl tir token-factory model get <model-id>
+e2ectl token-factory model list --search <name>
+e2ectl token-factory model list --sort input-price --order asc
+e2ectl token-factory model get <model-id>
 ```
 
 `model get` shows the prices, the context window, the address (`base_url`) and what the model can do. Check
@@ -31,17 +31,17 @@ Creating a key is free; requests made with it are billed. A prepaid account need
 without showing it, because it is shown only once:
 
 ```bash
-(umask 077; e2ectl --json tir token-factory api-key create --name my-app --expires-in 90d > tf-key.json)
+(umask 077; set -C; e2ectl --json token-factory api-key create --name my-app --expires-in 90d > tf-key.json)
 ```
 
 One key works for every model. Tell the user when it expires. An E2E auth token does not work here.
 
 ## 3. Prove it works
 
-Run the script that comes with this skill, from the skill's folder:
+Run the script that comes with this skill:
 
 ```bash
-node scripts/test-endpoint.mjs --url <base_url> --model <model-id> --token-file tf-key.json
+node <skill-folder>/scripts/test-endpoint.mjs --url <base_url> --model <model-id> --token-file tf-key.json
 ```
 
 ## 4. Put it in the app
@@ -60,7 +60,13 @@ reply = client.chat.completions.create(
 print(reply.choices[0].message.content)
 ```
 
-- The key goes in an environment variable on the server. Never in the code, a web page or a mobile app.
+- The key goes in an environment variable on the server. Never in the code, a web page or a mobile app. This adds it
+  to the app's `.env` file without showing it. First check that git ignores that file:
+
+  ```bash
+  (umask 077; node -p '"TOKEN_FACTORY_API_KEY=" + JSON.parse(fs.readFileSync("tf-key.json")).items[0].key' >> .env)
+  ```
+
 - Stream long answers. A request that is not streamed fails after four minutes.
 - On `429`, `502` or `503`, wait and try again, a little longer each time.
 - Prompts and answers are not stored.
@@ -70,13 +76,13 @@ Tools, JSON output, images and reasoning:
 
 ## 5. Watch usage and keys
 
-| The user wants            | Do                                                                                        |
-| ------------------------- | ----------------------------------------------------------------------------------------- |
-| Total requests and tokens | `e2ectl tir token-factory analytics get --interval 7d`                                    |
-| One model's cost          | `e2ectl tir token-factory model metric list <model-id> --interval 7d`. It is an estimate. |
-| To see the keys           | `e2ectl tir token-factory api-key list`                                                   |
-| To pause a key            | `e2ectl tir token-factory api-key block <key-id>`. It can be unblocked.                   |
-| To end a key for good     | `e2ectl tir token-factory api-key delete <key-id>`. Apps that use it stop at once.        |
+| The user wants            | Do                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| Total requests and tokens | `e2ectl token-factory analytics get --interval 7d`                                    |
+| One model's cost          | `e2ectl token-factory model metric list <model-id> --interval 7d`. It is an estimate. |
+| To see the keys           | `e2ectl token-factory api-key list`                                                   |
+| To pause a key            | `e2ectl token-factory api-key block <key-id>`. It can be unblocked.                   |
+| To end a key for good     | `e2ectl token-factory api-key delete <key-id>`. Apps that use it stop at once.        |
 
 If a key leaked, block it first, then make a new one.
 
@@ -88,7 +94,7 @@ If a key leaked, block it first, then make a new one.
 | `404`                                | Use the full model id from the list, with the part before the slash.                               |
 | `400`                                | The prompt is too long, or the model cannot do what was asked, such as reading images.             |
 | Empty answer, finish reason `length` | Raise `max_tokens`. Reasoning counts towards it.                                                   |
-| Every key is refused                 | `e2ectl tir token-factory account get` says why.                                                   |
+| Every key is refused                 | `e2ectl token-factory account get` says why.                                                       |
 
 `negative_balance` clears about 5 minutes after the user adds credit. The other reasons need
 [support](support-tickets.md).

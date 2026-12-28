@@ -1,7 +1,4 @@
-import { randomUUID } from "node:crypto";
 import {
-  chmod,
-  copyFile,
   cp,
   lstat,
   mkdir,
@@ -9,14 +6,11 @@ import {
   realpath,
   rename,
   rm,
-  stat,
-  writeFile,
 } from "node:fs/promises";
 import path from "node:path";
 
 // Backups can hold a user's own settings, so only they can read them.
 const PRIVATE_FOLDER_MODE = 0o700;
-const PRIVATE_FILE_MODE = 0o600;
 
 export function isMissing(error) {
   return (
@@ -79,32 +73,6 @@ export async function moveToBackup(system, targetPath) {
     await rm(targetPath, { recursive: true });
   }
   return backupPath;
-}
-
-// Replaces a settings file in one step, after saving a copy of the old one.
-export async function replaceSettingsFile(system, filePath, text) {
-  // Writes through a link, so a settings file kept elsewhere stays linked.
-  const realFilePath = (await exists(filePath))
-    ? await realpath(filePath)
-    : filePath;
-  let mode = PRIVATE_FILE_MODE;
-
-  if (await exists(realFilePath)) {
-    mode = (await stat(realFilePath)).mode & 0o777;
-    const backupPath = await newBackupPath(system, filePath);
-    await copyFile(realFilePath, backupPath);
-    await chmod(backupPath, PRIVATE_FILE_MODE);
-  } else {
-    await mkdir(path.dirname(realFilePath), { recursive: true });
-  }
-
-  const temporaryPath = `${realFilePath}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporaryPath, text, { encoding: "utf8", mode });
-    await rename(temporaryPath, realFilePath);
-  } finally {
-    await rm(temporaryPath, { force: true });
-  }
 }
 
 // For example ~/.e2e/backups/2026-12-28T10-30-00/.codex/skills/use-e2e-cloud

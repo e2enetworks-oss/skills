@@ -5,7 +5,7 @@
 Check [Token Factory](token-factory.md) first. It bills by the token, so there is no GPU to pay for:
 
 ```bash
-e2ectl tir token-factory model list --search <name>
+e2ectl token-factory model list --search <name>
 ```
 
 Use a model endpoint when the model is not in that list, it is the user's own or fine-tuned, they need their
@@ -15,8 +15,8 @@ of the GPU price. Show both numbers and recommend one.
 ## 2. Size the GPU
 
 ```bash
-e2ectl tir model-library list --search <name>
-e2ectl tir model-library get <slug>
+e2ectl model-library list --search <name>
+e2ectl model-library get <slug>
 ```
 
 If the model is in the library, `get` lists the GPU sizes that fit. Use those. If it is not, work
@@ -36,9 +36,9 @@ The weights must also fit on the worker's disk. It is 100 GB unless you set `--d
 ## 3. Create
 
 ```bash
-e2ectl tir endpoint framework list
-e2ectl tir endpoint plan list --framework vllm
-e2ectl tir external-integration list --type hugging-face
+e2ectl endpoint framework list
+e2ectl endpoint plan list --framework vllm
+e2ectl external-integration list --type hugging-face
 ```
 
 - Take the framework version id from the first and a plan with `Available: yes` from the second.
@@ -48,7 +48,7 @@ e2ectl tir external-integration list --type hugging-face
   the user makes a token with Read access, saves it to a private file, and you run:
 
 ```bash
-e2ectl tir external-integration create --type hugging-face --name hf-read --token-file ./hf-token
+e2ectl external-integration create --type hugging-face --name hf-read --token-file ./hf-token
 ```
 
 - For a gated model (Llama, Gemma and others), the account that owns the token must first accept the
@@ -57,7 +57,7 @@ e2ectl tir external-integration create --type hugging-face --name hf-read --toke
 Show the price and wait for a yes. Then:
 
 ```bash
-e2ectl tir endpoint create --name qwen-chat --framework vllm \
+e2ectl endpoint create --name qwen-chat --framework vllm \
   --framework-version-id <framework-version-id> --hugging-face-id Qwen/Qwen3-8B \
   --hf-integration-id <integration-id> --plan-id <plan-id> \
   --min-workers 1 --max-workers 1 --wait
@@ -76,7 +76,7 @@ add `--model-id <model-id> --model-serve-type peft`. The files must include `ada
 `adapter_config.json`, or E2E refuses it.
 
 **Engine settings:** `--engine-arg KEY=VALUE`, for example `--engine-arg max_model_length=8192`. The
-allowed names are in `e2ectl tir endpoint framework list --json` under `engine_args`.
+allowed names are in `e2ectl endpoint framework list --json` under `engine_args`.
 
 ## 4. Make a token to call it
 
@@ -84,23 +84,22 @@ An endpoint is called with an E2E auth token. Creating one is free. Its name mus
 E2E, so end it with something random:
 
 ```bash
-(umask 077; e2ectl --json tir token create --name qwen-chat-app-<random> > endpoint-token.json)
-e2ectl tir endpoint get <endpoint-id>
+(umask 077; set -C; e2ectl --json token create --name qwen-chat-app-<random> > endpoint-token.json)
+e2ectl endpoint get <endpoint-id>
 ```
 
 Tell the user that the token stops working after 365 days, and that the file also holds an API key. Their
 app needs only `auth_token`.
 
 `endpoint get` on a ready `vllm` or `sglang` endpoint prints a sample request with the exact
-address and model name (`served_model` in `--json`).
+address and model name (`served_model` in `--json`; for a LoRA adapter it is `peft-model`).
 
 ## 5. Prove it works
 
-Run the script that comes with this skill, from the skill's folder. It reads the token from the
-file, so the token never appears on screen:
+Run the script that comes with this skill. It reads the token from the file, so the token never appears on screen:
 
 ```bash
-node scripts/test-endpoint.mjs --url <address ending in /v1> --model <served-model> --token-file endpoint-token.json
+node <skill-folder>/scripts/test-endpoint.mjs --url <address ending in /v1> --model <served-model> --token-file endpoint-token.json
 ```
 
 It checks the address, the token and the model name, sends a real chat request, and reports the
@@ -113,15 +112,19 @@ Give the user the address, the model name, where the token file is, and a short 
 language they use. Then say what is billing, and offer to stop it if this was a trial:
 
 ```bash
-e2ectl tir endpoint stop <endpoint-id> --wait
+e2ectl endpoint stop <endpoint-id> --wait
 ```
 
 ## Later changes
 
-| The user wants                  | Do                                                                                                                                                                                          |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No cost when nobody uses it     | `e2ectl tir endpoint autoscale update <endpoint-id> --min-workers 0 --max-workers 1 --metric concurrency --threshold 2`. The first request after a quiet spell waits for the model to load. |
-| To handle more traffic          | The same command with a higher `--max-workers`. Show the highest price per hour it can reach.                                                                                               |
-| A different GPU                 | `e2ectl tir endpoint upgrade <endpoint-id> --plan-id <plan-id> --wait`. Workers restart.                                                                                                    |
-| To see usage                    | `e2ectl tir endpoint metric list <endpoint-id> --section overview --interval 1h`                                                                                                            |
-| Only some addresses to reach it | Attach a security group: see `e2ectl tir endpoint security-group attach --help`.                                                                                                            |
+| The user wants                  | Do                                                                                                                                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No cost when nobody uses it     | `e2ectl endpoint autoscale update <endpoint-id> --min-workers 0 --max-workers 1 --metric concurrency --threshold 2`. The first request after a quiet spell waits for the model to load. Hourly plans only. |
+| To handle more traffic          | The same command with a higher `--max-workers`. Show the highest price per hour it can reach.                                                                                                              |
+| A different GPU                 | `e2ectl endpoint upgrade <endpoint-id> --plan-id <plan-id> --wait`. Workers restart.                                                                                                                       |
+| To see usage                    | `e2ectl endpoint metric list <endpoint-id> --section overview --interval 1h`                                                                                                                               |
+| Only some addresses to reach it | Attach a security group: see `e2ectl endpoint security-group attach --help`.                                                                                                                               |
+
+How long a quiet endpoint stays up, and is billed, before it drops to zero:
+`https://docs.e2enetworks.com/tir/model-endpoints/how-to/set-workers-and-autoscaling.md`. The CLI's options are
+`--stability-period` and `--initial-cooldown`, in seconds.

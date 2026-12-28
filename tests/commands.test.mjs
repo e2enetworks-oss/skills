@@ -6,6 +6,7 @@ import {
   parseHelp,
   splitWords,
 } from "./check-commands.mjs";
+import { findDocsPages } from "./check-docs.mjs";
 
 const ROOT_HELP = `Usage: e2ectl [options] [command]
 
@@ -29,6 +30,7 @@ Options:
   --name <name>         (required) Name.
   --size <size>         Size. (choices: "small",
                         "large", default: "small")
+  --color <color...>    Colours. (choices: "red", "blue")
   --wait                Wait until ready.
   -h, --help            display help
 
@@ -41,44 +43,46 @@ const readHelp = (path) => parseHelp(HELP[path.join(" ")]);
 const check = (text, complete = true) =>
   checkCommand({ text, complete }, readHelp);
 
-test("accepts a correct command", () => {
+test("accepts a correct command", async () => {
   assert.deepEqual(
-    check('e2ectl --json tir box <box-id> --name "my box" --size large --wait'),
+    await check(
+      'e2ectl --json tir box <box-id> --name "my box" --size large --wait',
+    ),
     [],
   );
 });
 
-test("finds an unknown command, such as the names the old skill used", () => {
-  assert.deepEqual(check("e2ectl node list --alias default"), [
+test("finds an unknown command, such as the names the old skill used", async () => {
+  assert.deepEqual(await check("e2ectl node list --alias default"), [
     'unknown command "node"',
   ]);
-  assert.deepEqual(check("e2ectl tir crate list"), [
+  assert.deepEqual(await check("e2ectl tir crate list"), [
     'unknown command "tir crate"',
   ]);
 });
 
-test("finds an unknown option, a bad choice and a missing value", () => {
-  assert.deepEqual(check("e2ectl tir box 1 --name a --alias b"), [
+test("finds an unknown option, a bad choice and a missing value", async () => {
+  assert.deepEqual(await check("e2ectl tir box 1 --name a --alias b"), [
     "unknown option --alias",
     "too many values: 1 b",
   ]);
-  assert.deepEqual(check("e2ectl tir box 1 --name a --size huge"), [
+  assert.deepEqual(await check("e2ectl tir box 1 --name a --size huge"), [
     '--size does not take "huge" (choices: small, large)',
   ]);
-  assert.deepEqual(check("e2ectl tir box 1 --name --wait"), [
+  assert.deepEqual(await check("e2ectl tir box 1 --name --wait"), [
     "--name has no value",
   ]);
 });
 
-test("finds a missing id and a missing required option in a full example", () => {
-  assert.deepEqual(check("e2ectl tir box"), [
+test("finds a missing id and a missing required option in a full example", async () => {
+  assert.deepEqual(await check("e2ectl tir box"), [
     "missing <boxId>",
     "missing required --name",
   ]);
-  assert.deepEqual(check("e2ectl tir box", false), []);
+  assert.deepEqual(await check("e2ectl tir box", false), []);
 });
 
-test("reads commands from code blocks and from text", () => {
+test("reads commands from code blocks and from text", async () => {
   const markdown = [
     "```bash",
     "e2ectl tir box 1 \\",
@@ -94,12 +98,32 @@ test("reads commands from code blocks and from text", () => {
   ]);
 });
 
-test("keeps quoted text and placeholders with spaces together", () => {
+test("keeps quoted text and placeholders with spaces together", async () => {
   assert.deepEqual(splitWords(`a "b c" <full path> --x '1 2'`), [
     "a",
     "b c",
     "<full path>",
     "--x",
     "1 2",
+  ]);
+});
+
+test("finds the docs pages a guide names", async () => {
+  const markdown =
+    "See `https://docs.e2enetworks.com/tir/tir-vm/how-to/create-a-vm.md` or `/myaccount/dns`, not `/tir/`.";
+  assert.deepEqual(findDocsPages(markdown), [
+    "/tir/tir-vm/how-to/create-a-vm",
+    "/myaccount/dns",
+  ]);
+});
+
+test("accepts several values only where the option takes them", async () => {
+  const start = "e2ectl tir box 1 --name a";
+  assert.deepEqual(await check(`${start} --color red blue --wait`), []);
+  assert.deepEqual(await check(`${start} --color red green`), [
+    '--color does not take "green" (choices: red, blue)',
+  ]);
+  assert.deepEqual(await check(`${start} --color --wait`), [
+    "--color has no value",
   ]);
 });

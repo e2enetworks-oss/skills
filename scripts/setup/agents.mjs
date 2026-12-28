@@ -1,8 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { codexMcp, mcpByCommand, mcpInJsonFile, opencodeMcp } from "./mcp.mjs";
-
 // The folder most agents share. Claude Code only reads its own.
 export function sharedSkillsFolder(system) {
   return path.join(system.home, ".agents", "skills");
@@ -36,26 +34,6 @@ export const AGENTS = [
     programs: ["claude"],
     configFolder: claudeFolder,
     skillsFolder: (system) => path.join(claudeFolder(system), "skills"),
-    mcp: mcpByCommand(
-      "claude",
-      // Beside ~/.claude by default, but inside the folder when it is moved.
-      (system) =>
-        path.join(
-          system.env.CLAUDE_CONFIG_DIR?.trim() || system.home,
-          ".claude.json",
-        ),
-      ({ name, url }) => [
-        "mcp",
-        "add",
-        "--transport",
-        "http",
-        "--scope",
-        "user",
-        name,
-        url,
-      ],
-      ({ name }) => ["mcp", "remove", "--scope", "user", name],
-    ),
   },
   {
     id: "codex",
@@ -63,7 +41,6 @@ export const AGENTS = [
     programs: ["codex"],
     configFolder: codexFolder,
     skillsFolder: sharedSkillsFolder,
-    mcp: codexMcp,
   },
   {
     id: "cursor",
@@ -71,10 +48,6 @@ export const AGENTS = [
     programs: ["cursor", "cursor-agent"],
     configFolder: cursorFolder,
     skillsFolder: sharedSkillsFolder,
-    mcp: mcpInJsonFile(
-      (system) => path.join(cursorFolder(system), "mcp.json"),
-      "url",
-    ),
   },
   {
     id: "opencode",
@@ -82,11 +55,6 @@ export const AGENTS = [
     programs: ["opencode"],
     configFolder: opencodeFolder,
     skillsFolder: sharedSkillsFolder,
-    mcp: opencodeMcp((system) =>
-      ["opencode.json", "opencode.jsonc"].map((name) =>
-        path.join(opencodeFolder(system), name),
-      ),
-    ),
   },
   {
     id: "copilot",
@@ -94,12 +62,6 @@ export const AGENTS = [
     programs: ["copilot"],
     configFolder: copilotFolder,
     skillsFolder: sharedSkillsFolder,
-    mcp: mcpByCommand(
-      "copilot",
-      (system) => path.join(copilotFolder(system), "mcp-config.json"),
-      ({ name, url }) => ["mcp", "add", "--transport", "http", name, url],
-      ({ name }) => ["mcp", "remove", name],
-    ),
   },
   {
     id: "antigravity",
@@ -107,11 +69,6 @@ export const AGENTS = [
     programs: ["agy", "antigravity"],
     configFolder: (system) => path.join(system.home, ".gemini", "antigravity"),
     skillsFolder: sharedSkillsFolder,
-    mcp: mcpInJsonFile(
-      (system) =>
-        path.join(system.home, ".gemini", "config", "mcp_config.json"),
-      "serverUrl",
-    ),
   },
 ];
 

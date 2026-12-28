@@ -9,18 +9,18 @@
 ## VM
 
 ```bash
-e2ectl tir vm image list
-e2ectl tir vm plan list --image-version-id <image-version-id>
-e2ectl tir ssh-key list
+e2ectl vm image list
+e2ectl vm plan list --image-version-id <image-version-id>
+e2ectl ssh-key list
 ```
 
 Take ids from the VM lists, not from the container ones. No key yet: see
 [gpu-container](gpu-container.md#2-ssh-key). Show the price, wait for a yes, then:
 
 ```bash
-e2ectl tir vm create --name web-1 --image-version-id <image-version-id> --plan-id <plan-id> \
+e2ectl vm create --name web-1 --image-version-id <image-version-id> --plan-id <plan-id> \
   --ssh-key-id <ssh-key-id> --wait
-e2ectl tir vm get <vm-id>
+e2ectl vm get <vm-id>
 ```
 
 `get` shows the SSH command. Test the login; SSH can take a few more seconds after `ready`.
@@ -45,8 +45,8 @@ opens ports 80 and 443. Its rules go in a file such as `rules.json`:
 ```
 
 ```bash
-e2ectl tir security-group create --name web --rules-file ./rules.json
-e2ectl tir vm security-group attach <vm-id> --security-group-id <security-group-id>
+e2ectl security-group create --name web --rules-file ./rules.json
+e2ectl vm security-group attach <vm-id> --security-group-id <security-group-id>
 ```
 
 Never open a database, an admin page or every port to the whole internet. Limit SSH to the user's own
@@ -54,8 +54,9 @@ address when they have a fixed one.
 
 **Put an app on it:** [deploy-app](deploy-app.md).
 
-**An address that never changes:** `e2ectl tir reserved-ip create`. It charges a full month at once,
-which is not refunded, and then every month, also when unused.
+**Keep the address.** A stop and a start can change it, which breaks a domain that points at it. To keep the address
+the VM has now: `e2ectl reserved-ip reserve --vm-id <vm-id>`. It charges a full month at once, which is not
+refunded, and then every month, also when unused.
 
 **DNS** is not on TIR. Ask where the user manages their domain and point it at the address there. If
 that is E2E, the steps are in [myaccount](myaccount.md#console-only).
@@ -64,19 +65,20 @@ Stopping a VM ends the plan's charge. The disk above the included size still bil
 
 ## Load balancer
 
-For HTTPS, or to spread traffic over VMs or model endpoints. It handles web traffic only. **The free
+To spread traffic over several VMs or model endpoints. **One server with HTTPS does not need it:**
+[deploy-app](deploy-app.md) sets up a free certificate on the VM. It handles web traffic only. **The free
 certificate is in Chennai only.** Elsewhere the user uploads their own with
-`e2ectl tir load-balancer certificate create`.
+`e2ectl load-balancer certificate create`.
 
 ```bash
-e2ectl tir load-balancer plan list
-e2ectl tir load-balancer create --name web-lb --plan-id <plan-id> --no-ha --wait
-e2ectl tir load-balancer backend-group create <load-balancer-id> --name web --port 80 --vm-id <vm-id>
-e2ectl tir load-balancer get <load-balancer-id>
+e2ectl load-balancer plan list
+e2ectl load-balancer create --name web-lb --plan-id <plan-id> --no-ha --wait
+e2ectl load-balancer backend-group create <load-balancer-id> --name web --port 80 --vm-id <vm-id>
+e2ectl load-balancer get <load-balancer-id>
 ```
 
 Without `--no-ha` it runs two copies and **costs twice as much**. Two copies are right for production:
-let the user choose. Own domain: `e2ectl tir load-balancer domain add --help`. Then open the site through
+let the user choose. Own domain: `e2ectl load-balancer domain add --help`. Then open the site through
 the load balancer's address.
 
 ## Kubernetes
@@ -84,15 +86,15 @@ the load balancer's address.
 It needs a VPC first, and both the control plane and the worker nodes bill:
 
 ```bash
-e2ectl tir vpc create --name k8s-net --cidr 172.16.0.0/16 --wait
-e2ectl tir kubernetes version list
-e2ectl tir kubernetes plan list
+e2ectl vpc create --name k8s-net --cidr 172.16.0.0/16 --wait
+e2ectl kubernetes version list
+e2ectl kubernetes plan list
 ```
 
 Add up the control plane, all worker nodes and the VPC. Show the total and wait for a yes.
 
 ```bash
-e2ectl tir kubernetes create --name prod --version-id <version-id> --vpc-id <vpc-id> \
+e2ectl kubernetes create --name prod --version-id <version-id> --vpc-id <vpc-id> \
   --control-plane-plan-id <plan-id> --control-plane-nodes 1 \
   --node-pool-name workers --node-pool-plan-id <plan-id> --node-pool-nodes 2 --wait
 ```
@@ -105,7 +107,7 @@ e2ectl tir kubernetes create --name prod --version-id <version-id> --vpc-id <vpc
 Connect:
 
 ```bash
-e2ectl tir kubernetes kubeconfig update <cluster-id> --no-set-current-context
+e2ectl kubernetes kubeconfig update <cluster-id> --no-set-current-context
 kubectl --context <context-name> get nodes
 ```
 

@@ -8,7 +8,6 @@ import {
   sharedSkillsFolder,
 } from "./agents.mjs";
 import { exists, moveToBackup, realPathOf } from "./files.mjs";
-import { MCP_SERVERS } from "./mcp.mjs";
 import {
   LATEST_SKILL_FOLDER,
   installSkill,
@@ -31,34 +30,16 @@ export class AgentSetupService {
     return findInstalledAgents(this.system);
   }
 
-  async planSetup(options) {
-    const agents = chosenAgents(options.agents);
-    const steps = [
+  async planSetup(agentIds) {
+    const agents = chosenAgents(agentIds);
+    return [
       ...(await this.planSkillCopies(agents)),
       ...(await this.planOldCopies(agents)),
     ];
-    if (options.mcp) {
-      for (const agent of agents) {
-        for (const server of MCP_SERVERS) {
-          steps.push(await this.planMcpAdd(agent, server));
-        }
-      }
-    }
-    return steps;
   }
 
-  async planRemove(options) {
-    const agents = chosenAgents(options.agents);
-    const steps = await this.planSkillRemoval(agents);
-    if (options.mcp) {
-      for (const agent of agents) {
-        for (const server of MCP_SERVERS) {
-          const step = await this.planMcpRemoval(agent, server);
-          steps.push(...(step === undefined ? [] : [step]));
-        }
-      }
-    }
-    return steps;
+  async planRemove(agentIds) {
+    return await this.planSkillRemoval(chosenAgents(agentIds));
   }
 
   // Carries on after a failure, so one broken agent does not stop the rest.
@@ -87,20 +68,14 @@ export class AgentSetupService {
     const agents = [];
     for (const agent of this.installedAgents()) {
       const skillFolder = this.skillFolderOf(agent);
-      const mcp = {};
-      for (const server of MCP_SERVERS) {
-        mcp[server.name] = await this.findMcp(agent, server);
-      }
       agents.push({
         agent: agent.id,
-        mcp,
         name: agent.name,
         skill_folder: skillFolder,
         skill_version: (await readSkillVersion(skillFolder)) ?? null,
       });
     }
     return {
-      action: "status",
       agents,
       latest_skill_version:
         (await readSkillVersion(LATEST_SKILL_FOLDER)) ?? "unknown",
@@ -164,78 +139,6 @@ export class AgentSetupService {
     return steps;
   }
 
-  async planMcpAdd(agent, server) {
-    const base = mcpStep(agent, server);
-    if (this.isProgramMissing(agent)) {
-      return {
-        step: {
-          ...base,
-          action: "by-hand",
-          note: `"${agent.mcp.program ?? ""}" was not found. Add ${server.url} in ${agent.name}`,
-          status: "unchanged",
-        },
-      };
-    }
-
-    let state;
-    try {
-      state = await agent.mcp.find(this.system, server);
-    } catch (error) {
-      return unreadableStep(base, error);
-    }
-    if (state === "missing") {
-      return {
-        step: { ...base, action: "add" },
-        apply: async () => {
-          await agent.mcp.add(this.system, server);
-          return undefined;
-        },
-      };
-    }
-    return {
-      step: {
-        ...base,
-        action: "keep",
-        ...(state === "different" ? { note: DIFFERENT_ADDRESS } : {}),
-        status: "unchanged",
-      },
-    };
-  }
-
-  async planMcpRemoval(agent, server) {
-    const base = mcpStep(agent, server);
-    if (this.isProgramMissing(agent)) {
-      return undefined;
-    }
-
-    let state;
-    try {
-      state = await agent.mcp.find(this.system, server);
-    } catch (error) {
-      return unreadableStep(base, error);
-    }
-    if (state === "missing") {
-      return undefined;
-    }
-    if (state === "different") {
-      return {
-        step: {
-          ...base,
-          action: "keep",
-          note: DIFFERENT_ADDRESS,
-          status: "unchanged",
-        },
-      };
-    }
-    return {
-      step: { ...base, action: "remove" },
-      apply: async () => {
-        await agent.mcp.remove(this.system, server);
-        return undefined;
-      },
-    };
-  }
-
   moveStep(folder, agents, action) {
     return {
       step: { ...skillStep(folder, agents), action },
@@ -278,27 +181,7 @@ export class AgentSetupService {
   skillFolderOf(agent) {
     return path.join(agent.skillsFolder(this.system), SKILL_NAME);
   }
-
-  isProgramMissing(agent) {
-    const { program } = agent.mcp;
-    return program !== undefined && !this.system.hasProgram(program);
-  }
-
-  async findMcp(agent, server) {
-    if (this.isProgramMissing(agent)) {
-      return "missing";
-    }
-    try {
-      return await agent.mcp.find(this.system, server);
-    } catch {
-      // Status only reports; setup names the reason when it matters.
-      return "missing";
-    }
-  }
 }
-
-const DIFFERENT_ADDRESS =
-  "a server with this name and another address is already there, so it was left alone";
 
 async function findSkills(skillsFolder, names) {
   const found = [];
@@ -334,31 +217,8 @@ function chosenAgents(ids) {
 function skillStep(skillFolder, agents) {
   return {
     agents: agents.map((agent) => agent.id),
-    item: path.basename(skillFolder),
-    kind: "skill",
+    folder: skillFolder,
     status: "planned",
-    target: skillFolder,
-  };
-}
-
-function mcpStep(agent, server) {
-  return {
-    agents: [agent.id],
-    item: server.name,
-    kind: "mcp",
-    status: "planned",
-    target: agent.name,
-  };
-}
-
-function unreadableStep(base, error) {
-  return {
-    step: {
-      ...base,
-      action: "by-hand",
-      note: reasonOf(error),
-      status: "failed",
-    },
   };
 }
 

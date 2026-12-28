@@ -81,32 +81,34 @@ async function install({
   };
 }
 
-test("adds the skill and the MCP servers, then installs the latest e2ectl", async () => {
-  const { calls, code, hasSkill, home, leftovers, output } = await install({
+test("adds the skill, then installs the latest e2ectl", async () => {
+  const { calls, code, hasSkill, leftovers, output } = await install({
     args: ["--yes"],
   });
   assert.equal(code, 0, output);
   assert.equal(hasSkill, true);
-  const { mcpServers } = JSON.parse(
-    readFileSync(join(home, ".cursor/mcp.json"), "utf8"),
-  );
-  assert.deepEqual(Object.keys(mcpServers), ["e2e-docs", "e2e-pricing"]);
   assert.match(calls, /npm install --global .*@e2enetworks-oss\/e2ectl@latest/);
   assert.ok(
     output.indexOf("Added skill") < output.indexOf("Installed e2ectl 9.9.9"),
   );
-  assert.match(output, /To sign in later, run: e2ectl configure/);
+  assert.match(
+    output,
+    /To sign in later, run:\n {2}e2ectl configure .*\n {2}e2ectl configure --platform myaccount/,
+  );
   assert.doesNotMatch(calls, /e2ectl configure/);
   assert.deepEqual(leftovers, []);
 });
 
 test("passes the options on", async () => {
-  const { home, output } = await install({
-    args: ["--agent", "antigravity", "--yes", "--no-mcp"],
+  const { hasSkill, home, output } = await install({
+    args: ["--agent", "claude-code", "--yes"],
   });
   assert.match(output, /Added skill/);
-  assert.equal(existsSync(join(home, ".gemini/config/mcp_config.json")), false);
-  assert.equal(existsSync(join(home, ".cursor/mcp.json")), false);
+  assert.equal(hasSkill, false);
+  assert.equal(
+    existsSync(join(home, ".claude/skills/use-e2e-cloud/SKILL.md")),
+    true,
+  );
 });
 
 test("shows the status and removes everything again, without touching e2ectl", async () => {
@@ -114,10 +116,7 @@ test("shows the status and removes everything again, without touching e2ectl", a
   writeFileSync(join(home, "calls.log"), "");
 
   const status = await install({ args: ["--status"], home });
-  assert.match(
-    status.output,
-    /Cursor: skill \d+\.\d+\.\d+; e2e-docs added; e2e-pricing added/,
-  );
+  assert.match(status.output, /Cursor: skill \d+\.\d+\.\d+\n/);
   const removed = await install({ args: ["--remove", "--yes"], home });
   assert.equal(removed.code, 0, removed.output);
   assert.equal(removed.hasSkill, false);
@@ -175,18 +174,13 @@ test("does not install e2ectl when the agent name is wrong", async () => {
   assert.doesNotMatch(calls, /npm/);
 });
 
-test("still installs e2ectl when one agent's settings cannot be changed, and reports it", async () => {
+test("stops before e2ectl when the skill cannot be added, and says why", async () => {
   const home = mkdtempSync(join(tmpdir(), "e2e-install-"));
-  mkdirSync(join(home, ".cursor"));
-  writeFileSync(join(home, ".cursor/mcp.json"), "{ not json");
-  const { calls, code, hasSkill, output } = await install({
-    args: ["--yes"],
-    home,
-  });
-  assert.equal(code, 3);
-  assert.match(output, /Failed: MCP servers in Cursor/);
-  assert.equal(hasSkill, true);
-  assert.match(calls, /npm install/);
+  writeFileSync(join(home, ".agents"), "a file where the folder should be");
+  const { calls, code, output } = await install({ args: ["--yes"], home });
+  assert.equal(code, 1);
+  assert.match(output, /Failed: add skill/);
+  assert.doesNotMatch(calls, /npm install/);
 });
 
 test("keeps the skill and does not suggest sudo when npm fails", async () => {

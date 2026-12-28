@@ -14,6 +14,9 @@ const FEW_EXAMPLES = 50;
 const LINES_SHOWN = 5;
 
 const isFilled = (value) => typeof value === "string" && value.trim() !== "";
+// Text, or a list of parts such as text and images.
+const hasContent = ({ content }) =>
+  isFilled(content) || (Array.isArray(content) && content.length > 0);
 
 function chatProblem(messages) {
   if (!Array.isArray(messages) || messages.length === 0)
@@ -24,11 +27,20 @@ function chatProblem(messages) {
   const answers = messages.filter((message) => message.role === "assistant");
   if (answers.length === 0)
     return "no assistant message, so there is nothing to learn from";
-  if (
-    answers.some((answer) => !isFilled(answer.content) && !answer.tool_calls)
-  ) {
-    return "an assistant message is empty";
-  }
+  const isEmptyTurn = (message) =>
+    ["user", "assistant"].includes(message.role) &&
+    !hasContent(message) &&
+    !message.tool_calls;
+  if (messages.some(isEmptyTurn)) return "a user or assistant message is empty";
+  return null;
+}
+
+// The ShareGPT style: a list of { from, value }.
+function conversationsProblem(turns) {
+  if (!Array.isArray(turns) || turns.length === 0)
+    return "conversations is empty or not a list";
+  if (turns.some((turn) => !isFilled(turn?.from) || !isFilled(turn.value)))
+    return "a turn in conversations has no from or no value";
   return null;
 }
 
@@ -43,6 +55,11 @@ export function checkExample(example) {
   }
   if ("messages" in example)
     return { format: "chat", problem: chatProblem(example.messages) };
+  if ("conversations" in example)
+    return {
+      format: "conversations",
+      problem: conversationsProblem(example.conversations),
+    };
   if ("instruction" in example) {
     const complete = isFilled(example.instruction) && isFilled(example.output);
     return {
@@ -65,7 +82,7 @@ export function checkExample(example) {
   }
   return {
     format: "unknown",
-    problem: "no messages, instruction, prompt or text field",
+    problem: "no messages, conversations, instruction, prompt or text field",
   };
 }
 

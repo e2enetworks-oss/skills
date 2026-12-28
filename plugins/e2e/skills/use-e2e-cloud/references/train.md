@@ -14,13 +14,13 @@ fine-tuning fits. Try a good prompt on [Token Factory](token-factory.md) first; 
 
 ## 1. Check the data
 
-Do this before paying for a GPU. Run it from the skill's folder:
+Do this before paying for a GPU:
 
 ```bash
-node scripts/check-dataset.mjs ./train.jsonl
+node <skill-folder>/scripts/check-dataset.mjs ./train.jsonl
 ```
 
-It checks every line of a JSONL file: valid JSON, chat (`messages`) or instruction format, empty
+It checks every line of a JSONL file: valid JSON, chat (`messages` or `conversations`) or instruction format, empty
 answers, repeats, and very long examples. Fix the errors first. Keep 5 to 10 percent of the examples
 aside, to test on later.
 
@@ -36,7 +36,7 @@ Upload the data ([data-and-models](data-and-models.md)), then create the contain
 ([gpu-container](gpu-container.md)):
 
 ```bash
-e2ectl tir container create --name tune-1 --image-version-id <image-version-id> --plan-id <plan-id> \
+e2ectl container create --name tune-1 --image-version-id <image-version-id> --plan-id <plan-id> \
   --ssh-key-id <ssh-key-id> --dataset-id <dataset-id> --disk 200 --wait
 ```
 
@@ -75,23 +75,27 @@ ssh root@<address> 'cd /home/jovyan/run || exit 1; nohup ./train.sh > train.log 
 
 ## Training cluster
 
-It needs an SSH key and shared storage: an SFS, a PFS or a dataset. Use an SFS unless there is a reason not
-to, because datasets are read-only here.
+It needs an SSH key and at least one SFS, which holds each user's home folder. If there is no SFS, create one
+first ([shared storage](data-and-models.md#shared-storage)): it bills on its own.
+
+**Start with one node** to test the job, unless the user wants all of them at once. More are added with
+`e2ectl training-cluster scale <cluster-id> --nodes 4`, but only while E2E has free nodes beside the first one. If
+the user cannot risk that, create them all now. On free credit, the cluster is deleted when the credit runs out.
 
 ```bash
-e2ectl tir training-cluster plan list
-e2ectl tir training-cluster image list
-e2ectl tir training-cluster create --name llm-train --plan-id <plan-id> --nodes 2 \
+e2ectl training-cluster plan list
+e2ectl training-cluster image list
+e2ectl training-cluster create --name llm-train --plan-id <plan-id> --nodes 1 \
   --image-version-id <image-version-id> --ssh-key-id <ssh-key-id> --sfs-id <sfs-id>:/shared --wait
 ```
 
 - **The price is per node.** Multiply it before you show it.
-- `e2ectl tir training-cluster get <cluster-id>` prints the SSH command.
+- `e2ectl training-cluster get <cluster-id>` prints the SSH command.
 - Submit jobs on the login node, with the script on shared storage: `sbatch /shared/train.sh`. The CLI
   cannot submit or cancel jobs.
-- Watch with `e2ectl tir training-cluster job list <cluster-id>` and
-  `e2ectl tir training-cluster metric list <cluster-id>`. Low GPU use usually means slow data loading.
-- Try one node before several.
+- Watch with `e2ectl training-cluster job list <cluster-id>` and
+  `e2ectl training-cluster metric list <cluster-id>`. Low GPU use usually means slow data loading.
+- For a job over several nodes, read this first:
   `https://docs.e2enetworks.com/tir/tir-slurm-cluster/how-to/run-multi-node-training.md`
-- It cannot be paused. `e2ectl tir training-cluster terminate <cluster-id>` ends it for good and stops
+- It cannot be paused. `e2ectl training-cluster terminate <cluster-id>` ends it for good and stops
   its billing. Storage stays, and still bills.

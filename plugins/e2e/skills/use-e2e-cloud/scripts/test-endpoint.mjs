@@ -17,7 +17,7 @@ const USAGE = `Usage: node test-endpoint.mjs --url <address> --model <name> --to
 
 const HINTS = {
   400: "The endpoint refused the request. Often the prompt is longer than the model allows.",
-  401: 'The token was refused. A model endpoint needs the auth token from "tir token create", not the API key. Token Factory needs its own key.',
+  401: 'The token was refused. A model endpoint needs the auth token from "e2ectl token create", not the API key. Token Factory needs its own key.',
   403: "The token may not call this endpoint. Check that it belongs to the same project.",
   404: 'Wrong address or model name. The address ends in /v1, and the name must match served_model from "endpoint get --json".',
   429: "Too many requests, or the account is out of credit.",

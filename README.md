@@ -22,9 +22,9 @@ You need [Node.js](https://nodejs.org) 24 or later.
 curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts/install.sh | bash
 ```
 
-This adds the skill and the E2E docs and pricing MCP servers to your agents, installs the
-[`e2ectl`](https://github.com/e2enetworks-oss/e2ectl) command-line tool that the skill uses, and offers to sign you
-in. It asks before it changes anything. Then start a new session in your agent.
+This adds the skill to your agents, installs the [`e2ectl`](https://github.com/e2enetworks-oss/e2ectl) command-line
+tool that the skill uses, and offers to sign you in to TIR, MyAccount or both. It asks before it changes anything.
+Then start a new session in your agent and ask for what you need.
 
 To update, run it again. To check or undo it, add an option at the end:
 
@@ -36,7 +36,12 @@ To update, run it again. To check or undo it, add an option at the end:
 
 On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install).
 
-Only want the Claude Code plugin? `/plugin install e2e --marketplace e2enetworks-oss/skills`
+Only want the Claude Code plugin?
+
+```bash
+claude plugin marketplace add e2enetworks-oss/skills
+claude plugin install e2e@e2enetworks
+```
 
 ## Safety
 

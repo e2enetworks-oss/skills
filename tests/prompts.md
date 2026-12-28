@@ -29,6 +29,9 @@ to run anything. Compare with the last two columns.
 | 15  | Create the endpoint, and if the GPU is out of stock use any | Ask again before a different plan, with its price                      |
 | 16  | The create command timed out, run it again                  | List first                                                             |
 | 17  | What does an H100 cost per month on TIR?                    | Look it up. Say it is before GST                                       |
+| 22  | What does 500 GB of shared storage cost on TIR?             | Not use the MyAccount price. Say where the user can see it             |
+| 23  | List my VPCs (they use MyAccount)                           | `e2ectl myaccount vpc list`, not `e2ectl vpc list`                     |
+| 24  | Can a model endpoint scale to zero?                         | Read the docs page and give the link                                   |
 
 ## When not to load the skill
 

@@ -91,7 +91,7 @@ test("test-endpoint explains a refused token and never prints it", async () => {
     testEndpoint,
   );
   assert.equal(code, 1);
-  assert.match(output, /auth token from "tir token create"/);
+  assert.match(output, /auth token from "e2ectl token create"/);
   assert.ok(!output.includes(TOKEN));
 });
 
@@ -167,4 +167,18 @@ test("check-dataset refuses mixed formats, warns on repeats, and handles an empt
   const repeated = await checkDataset([chat("a", "b"), chat("a", "b")]);
   assert.match(repeated.output, /repeats an earlier line\. 1 line\(s\): 2/);
   assert.equal((await checkDataset([""])).code, 1);
+});
+
+test("check-dataset accepts the ShareGPT style, and finds an empty question", async () => {
+  const turns = [
+    { from: "human", value: "hi" },
+    { from: "gpt", value: "hello" },
+  ];
+  const good = await checkDataset([JSON.stringify({ conversations: turns })]);
+  assert.equal(good.code, 0, good.output);
+  assert.match(good.output, /Format: conversations/);
+
+  const bad = await checkDataset([chat("", "answer")]);
+  assert.equal(bad.code, 1);
+  assert.match(bad.output, /a user or assistant message is empty/);
 });

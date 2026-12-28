@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Adds the E2E skill and the E2E docs and pricing MCP servers to the coding
-// agents on this computer. scripts/install.sh runs it; it also runs alone:
+// Adds the E2E skill to the coding agents on this computer.
+// scripts/install.sh runs it; it also runs alone:
 //   node scripts/setup/index.mjs --help
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
@@ -9,37 +9,31 @@ import { AGENT_IDS } from "./agents.mjs";
 import {
   describeSteps,
   listLines,
-  renderChanges,
+  renderPlan,
+  renderResult,
   renderStatus,
 } from "./formatter.mjs";
 import { AgentSetupService } from "./service.mjs";
 import { createSetupSystem } from "./system.mjs";
 
-// Some changes were made and some failed. install.sh carries on after this one.
-const PARTLY_DONE = 3;
-
-const HELP = `Adds the E2E skill and the docs and pricing MCP servers to your coding agents.
-Run it again to update.
+const HELP = `Adds the E2E skill to your coding agents. Run it again to update.
 
   --agent <name>  Set up this agent. Repeat for more. Default: those found here.
                   ${AGENT_IDS.join(", ")}
-  --no-mcp        Leave the MCP servers alone
   --yes           Do not ask any questions
   --dry-run       Show what would change, and stop
   --status        Show what is installed
-  --remove        Take the skill and the MCP servers out again
+  --remove        Take the skill out again
 
 Copies that are replaced or removed are kept in ~/.e2e/backups.
 `;
 
 function readOptions() {
   const { values } = parseArgs({
-    allowNegative: true,
     options: {
       agent: { multiple: true, type: "string" },
       "dry-run": { type: "boolean" },
       help: { short: "h", type: "boolean" },
-      mcp: { default: true, type: "boolean" },
       remove: { type: "boolean" },
       status: { type: "boolean" },
       yes: { short: "y", type: "boolean" },
@@ -77,35 +71,34 @@ async function main() {
 }
 
 async function changeAgents(service, options, asks) {
-  const action = options.remove ? "remove" : "setup";
   const agents =
     options.agent ?? (await chooseAgents(service.installedAgents(), asks));
-  const request = { agents, mcp: options.mcp };
   const plan = options.remove
-    ? await service.planRemove(request)
-    : await service.planSetup(request);
+    ? await service.planRemove(agents)
+    : await service.planSetup(agents);
   const steps = plan.map((planned) => planned.step);
 
   if (options["dry-run"]) {
-    process.stdout.write(renderChanges({ action, dry_run: true, steps }));
+    process.stdout.write(renderPlan(steps));
     return;
   }
-  const changesSomething = plan.some((planned) => planned.apply !== undefined);
-  if (asks && changesSomething && !(await confirmSteps(steps))) {
+  // Adding needs no second question: the person asked for it, and any copy it
+  // replaces is kept.
+  const removesSomething =
+    options.remove && plan.some((planned) => planned.apply !== undefined);
+  if (asks && removesSomething && !(await confirmSteps(steps))) {
     process.stdout.write("Cancelled. Your agents were not changed.\n");
     process.exitCode = 1;
     return;
   }
 
   const finished = await service.apply(plan);
-  process.stdout.write(
-    renderChanges({ action, dry_run: false, steps: finished }),
-  );
+  process.stdout.write(renderResult(finished));
   if (finished.some((step) => step.status === "failed")) {
     process.stderr.write(
       '\nSome of the changes could not be made. Fix what is marked "Failed" above, then run this again.\n',
     );
-    process.exitCode = PARTLY_DONE;
+    process.exitCode = 1;
   }
 }
 

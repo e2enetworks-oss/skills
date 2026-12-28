@@ -9,9 +9,8 @@
   "homepage": "https://github.com/e2enetworks-oss/skills",
   "repository": "https://github.com/e2enetworks-oss/skills",
   "license": "MIT",
-  "keywords": ["e2e-networks", "tir", "gpu", "llm", "cloud", "mcp"],
+  "keywords": ["e2e-networks", "tir", "gpu", "llm", "cloud"],
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "E2E Networks",
     "shortDescription": "Token Factory, GPUs and servers on E2E Cloud",

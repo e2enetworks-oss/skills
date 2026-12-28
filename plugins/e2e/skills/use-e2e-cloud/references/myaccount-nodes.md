@@ -38,15 +38,15 @@ with `node get`. Test it with `ssh root@<address>` before you say it is ready.
 
 ## Change a node
 
-| The user wants      | Command                                                                    | Tell them first                                                              |
-| ------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Restart it          | `e2ectl myaccount node reboot <node-id>`                                   | It goes offline for a short time.                                            |
-| Turn it off         | `e2ectl myaccount node power-off <node-id>`                                | **It still bills.** It is a hard power cut: shut the system down first.      |
-| Turn it on          | `e2ectl myaccount node power-on <node-id>`                                 |                                                                              |
-| Prevent a deletion  | `e2ectl myaccount node protect <node-id>`                                  | Good to suggest for any production node.                                     |
-| Save it as an image | `e2ectl myaccount node image create <node-id> --name <image-name>`         | Images are billed as storage.                                                |
-| Add an SSH key      | `e2ectl myaccount node ssh-key attach <node-id> --ssh-key-id <ssh-key-id>` |                                                                              |
-| Delete it           | `e2ectl myaccount node delete <node-id>`                                   | The disk is lost. `--reserve-public-ip` keeps the address, which then bills. |
+| The user wants      | Command                                                                    | Tell them first                                                                                                                                                               |
+| ------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Restart it          | `e2ectl myaccount node reboot <node-id>`                                   | It goes offline for a short time.                                                                                                                                             |
+| Turn it off         | `e2ectl myaccount node power-off <node-id>`                                | **It still bills**, except an E1 node that is [stopped in the console](myaccount.md#what-is-there-and-what-does-it-cost). It is a hard power cut: shut the system down first. |
+| Turn it on          | `e2ectl myaccount node power-on <node-id>`                                 |                                                                                                                                                                               |
+| Prevent a deletion  | `e2ectl myaccount node protect <node-id>`                                  | Good to suggest for any production node.                                                                                                                                      |
+| Save it as an image | `e2ectl myaccount node image create <node-id> --name <image-name>`         | Images are billed as storage.                                                                                                                                                 |
+| Add an SSH key      | `e2ectl myaccount node ssh-key attach <node-id> --ssh-key-id <ssh-key-id>` |                                                                                                                                                                               |
+| Delete it           | `e2ectl myaccount node delete <node-id>`                                   | **The disk and all its snapshots are lost.** To keep one, make an image from it first. `--reserve-public-ip` keeps the address, which then bills.                             |
 
 ### Make it bigger
 
@@ -54,14 +54,14 @@ Read `https://docs.e2enetworks.com/myaccount/node/how-to/upgrade-node-plan.md` f
 
 - Linux nodes in the C3, M3, SDC3 and E1 families only.
 - The node must be powered off, so there is downtime.
-- **It must have no snapshots.** Make the backup as a saved image instead, and ask before you delete any
-  snapshot.
+- **It must have no snapshots.** Make the backup as a saved image instead.
 - It only goes up. A bigger plan cannot be made smaller again.
 
-Show both prices and these points, and wait for a yes. Then:
+Find the new plan as in [create a node](#create-a-node), and give it to the user with both prices and these points.
+Wait for a yes. Then:
 
-1. Save an image and wait until `e2ectl myaccount image list` shows it. It holds the node's own disk only.
-   Attached volumes are not in it, so back those up separately.
+1. If a database runs on it, take a dump and copy it off the node. Then save an image, and wait until
+   `e2ectl myaccount image list` shows it. Attached volumes are not in the image: back them up separately.
 2. Name each snapshot to be deleted, and wait for a yes to that.
 3. Shut the node down over SSH, and power it off.
 4. Delete the snapshots, then upgrade:
@@ -72,9 +72,8 @@ e2ectl myaccount node snapshot delete <node-id> <snapshot-id>
 e2ectl myaccount node upgrade <node-id> --plan <plan>
 ```
 
-The node starts by itself when the upgrade is done. If it still says "Powered off", use `node power-on`.
-
-Afterwards check `node get`, then `nproc` and `free -h` over SSH, and that the user's app is up.
+The node then starts by itself. If it still says "Powered off", use `node power-on`. Check `nproc` and `free -h` over
+SSH, and that the user's app is up.
 
 ## Backups
 
@@ -95,6 +94,16 @@ e2ectl myaccount node create --name web-1-restored --plan <plan> --image <image>
 `--image` is still the catalogue image. The template id comes from `image list`.
 
 ## Disks (volumes)
+
+**"No space left"?** First see what is full and what fills it:
+
+```bash
+ssh root@<address> 'df -h; du -xh / --max-depth=2 2>/dev/null | sort -h | tail -15'
+```
+
+If it is the root disk, a new volume does not free any space by itself. Something large, such as a data folder, has to
+move onto it, with its service stopped. Agree on that with the user first. On E1 nodes the root disk itself can grow:
+`https://docs.e2enetworks.com/myaccount/node/how-to/increase-root-storage.md`
 
 ```bash
 e2ectl myaccount volume plan list --available-only
@@ -150,16 +159,19 @@ e2ectl myaccount security-group create --name web --rules-file ./rules.json
 e2ectl myaccount node security-group attach <node-id> --security-group-id <security-group-id>
 ```
 
-- `security-group update` **replaces every rule**. Start from `security-group get --json`, change that, and
-  keep port 22, or the user loses SSH.
+- `security-group update` **replaces every rule**. Start from
+  `e2ectl --json myaccount security-group get <security-group-id>`, change that, and keep port 22, or the user loses
+  SSH. It also needs `--name`.
 - Other nodes may use the same group. Check before you change it.
 - Never open a database or an admin page to everyone.
 - The node can also have its own firewall (`ufw`, `firewalld`). If a port seems closed, check both.
 
-**Private network (VPC)**, so nodes can talk without going over the internet:
+**Private network (VPC)**, so nodes can talk without going over the internet. A new one bills by the hour: show the
+price first.
 
 ```bash
 e2ectl myaccount vpc list
+e2ectl myaccount vpc plan list
 e2ectl myaccount vpc create --name app-net --cidr-source e2e
 e2ectl myaccount node vpc attach <node-id> --vpc-id <vpc-id>
 ```

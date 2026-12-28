@@ -8,13 +8,12 @@ Thanks for helping. This page says how the repo fits together and how to change 
 .claude-plugin/  .cursor-plugin/  .agents/plugins/   let Claude Code, Cursor and Codex install from this repo
 plugins/e2e/
   .claude-plugin/  .cursor-plugin/  .codex-plugin/   one small plugin.json for each agent
-  .mcp.json                                          addresses of the docs and pricing MCP servers
   skills/use-e2e-cloud/
     SKILL.md                                         rules, and which guide to open
     references/                                      one guide for each kind of job
     scripts/                                         test-endpoint and check-dataset
 scripts/install.sh                                   the curl installer: runs scripts/setup, then installs e2ectl
-scripts/setup/                                       adds the skill and MCP servers to each agent
+scripts/setup/                                       adds the skill to each agent
 tests/                                               all checks, plus prompts.md for checking by hand
 ```
 
@@ -28,6 +27,7 @@ You need Node.js 24 and the latest `e2ectl`. There is nothing else to install.
 ```bash
 node --test tests/*.test.mjs     # skill, scripts and installer
 node tests/check-commands.mjs    # every command in the skill, against the real CLI
+node tests/check-docs.mjs        # every docs page in the skill, against the docs site
 ```
 
 No E2E account is needed, and nothing is created.
@@ -43,9 +43,10 @@ If you change SKILL.md, also go through [tests/prompts.md](tests/prompts.md) wit
 
 - One guide, one kind of job. Start with the choice the user has to make, end with proof that it works and
   how to stop paying for it.
-- Take every command from `e2ectl <command> --help`. Write TIR commands as `e2ectl tir ...`.
+- Take every command from `e2ectl <command> --help`. Write TIR commands as `e2ectl <product> ...`
+  and MyAccount commands as `e2ectl myaccount <product> ...`.
 - Do not copy what goes out of date: prices, plan names, ids, model lists, versions. Say where to look.
-- Do not copy what the docs or `--help` already explain well. Add what they do not: which option to pick, what
+- Do not copy what the docs or `--help` already explain well: link to the page's `.md`. Add what they do not: which option to pick, what
   goes wrong, what still bills.
 - Say when a step costs money, deletes something, restarts something or prints a secret.
 - Plain English, short sentences. Explain an uncommon word the first time.

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Sets up your coding agents for E2E Networks:
-#   1. adds the E2E skill and the docs and pricing MCP servers to the agents it finds
-#      (Claude Code, Codex, Cursor and others)
+#   1. adds the E2E skill to the agents it finds (Claude Code, Codex, Cursor and others)
 #   2. installs the latest e2ectl, the command-line tool the skill uses
 #
 # It asks before each step, never uses sudo, and is safe to run again.
@@ -19,7 +18,6 @@ MINIMUM_NODE=24
 # Another branch or tag, to try a change before it is merged.
 SKILLS_REF="${E2E_SKILLS_REF:-main}"
 SKILLS_ARCHIVE="https://codeload.github.com/e2enetworks-oss/skills/tar.gz/$SKILLS_REF"
-SETUP_PARTLY_DONE=3
 
 ASSUME_YES=false
 INSTALL_CLI=true
@@ -35,15 +33,14 @@ stop() {
 print_help() {
   say "Usage: install.sh [options]"
   say ""
-  say "Adds the E2E skill and the docs and pricing MCP servers to your coding agents,"
-  say "then installs the latest e2ectl, which the skill uses."
+  say "Adds the E2E skill to your coding agents, then installs the latest e2ectl,"
+  say "which the skill uses."
   say ""
   say "  --yes           Do not ask any questions"
   say "  --agent <name>  Set up this agent. Repeat for more. Default: those found here"
-  say "  --no-mcp        Leave the MCP servers alone"
   say "  --dry-run       Show what would change in your agents, and stop"
   say "  --status        Show what is installed in your agents, and stop"
-  say "  --remove        Take the skill and the MCP servers out again. Keeps e2ectl"
+  say "  --remove        Take the skill out again. Keeps e2ectl"
   say "  --help          Show this help"
 }
 
@@ -75,7 +72,7 @@ Install it from https://nodejs.org, or with a version manager you already use:
   nvm install $MINIMUM_NODE      or      fnm install $MINIMUM_NODE
 Then run this installer again.
 
-Only Claude Code, without the command-line tool? This adds the skill and MCP servers:
+Only Claude Code, without the command-line tool? This adds the skill:
   claude plugin marketplace add e2enetworks-oss/skills
   claude plugin install e2e@e2enetworks"
 }
@@ -114,22 +111,44 @@ Nothing was changed. Check your connection, then run this installer again."
   fi
 }
 
-# Returns what the setup script returned.
 set_up_agents() {
   local answers=/dev/null
   if has_terminal; then answers=/dev/tty; fi
   node "$DOWNLOAD_FOLDER/scripts/setup/index.mjs" "$@" <"$answers"
 }
 
+# Plain "e2ectl configure" sets up TIR only, so MyAccount has to be named.
+choose_and_sign_in() {
+  local answer
+  {
+    say ""
+    say "Sign in to E2E now? Which do you use?"
+    say "  1) TIR, for AI work and new servers"
+    say "  2) MyAccount, where you already have nodes"
+    say "  3) Both"
+    say "  4) Not now"
+    printf 'Choose [1]: '
+  } >/dev/tty
+  read -r answer </dev/tty || return 0
+  case "$answer" in
+    "" | 1) set -- tir ;;
+    2) set -- myaccount ;;
+    3) set -- tir myaccount ;;
+    *) return 0 ;;
+  esac
+  e2ectl configure --platform "$@" </dev/tty || say "Sign-in did not finish."
+}
+
+is_signed_in() { [ -f "$HOME/.e2e/config.json" ] || [ -n "${E2E_API_KEY:-}" ]; }
+
 offer_sign_in() {
-  if [ -f "$HOME/.e2e/config.json" ] || [ -n "${E2E_API_KEY:-}" ]; then return 0; fi
+  if is_signed_in; then return 0; fi
+  if ! "$ASSUME_YES"; then choose_and_sign_in; fi
+  if is_signed_in; then return 0; fi
   say ""
-  if ! "$ASSUME_YES" && confirm "Sign in to E2E now?"; then
-    e2ectl configure </dev/tty || say "Sign-in did not finish."
-  fi
-  if [ ! -f "$HOME/.e2e/config.json" ]; then
-    say "To sign in later, run: e2ectl configure"
-  fi
+  say "To sign in later, run:"
+  say "  e2ectl configure                         for TIR"
+  say "  e2ectl configure --platform myaccount    for MyAccount"
 }
 
 main() {
@@ -156,7 +175,7 @@ Nothing was changed. Run it in your own terminal, or add --yes to accept everyth
   fi
 
   say "This sets up your coding agents for E2E Networks:"
-  say "  1. add the E2E skill and the docs and pricing MCP servers to your agents"
+  say "  1. add the E2E skill to your agents"
   say "  2. install the latest e2ectl from npm, which the skill uses"
   if ! confirm "Continue?"; then
     say "Nothing was changed."
@@ -164,15 +183,12 @@ Nothing was changed. Run it in your own terminal, or add --yes to accept everyth
   fi
 
   download_skill
-  local setup_result=0
-  set_up_agents "$@" || setup_result=$?
-  if [ "$setup_result" -ne 0 ] && [ "$setup_result" -ne "$SETUP_PARTLY_DONE" ]; then
-    exit "$setup_result"
-  fi
+  set_up_agents "$@"
   say ""
   install_cli
   offer_sign_in
-  exit "$setup_result"
+  say ""
+  say "Ready. Start a new session in your agent and ask, for example: What am I running on E2E?"
 }
 
 # Keep this on the last line: if the download is cut short, nothing runs.
