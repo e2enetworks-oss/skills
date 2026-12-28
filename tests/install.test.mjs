@@ -33,7 +33,7 @@ beforeEach(() => {
     "npm",
     `echo "npm $*" >> "${home}/calls"; [ "$1" != prefix ] || echo "${home}"`,
   );
-  program("e2ectl", "echo 9.9.9");
+  signedIn(false);
 });
 
 afterEach(() => rmSync(home, { recursive: true }));
@@ -42,6 +42,14 @@ function program(name, body) {
   writeFileSync(join(home, "bin", name), `#!/bin/bash\n${body}\n`, {
     mode: 0o755,
   });
+}
+
+// "e2ectl project list" works only with a key that E2E accepts.
+function signedIn(works) {
+  program(
+    "e2ectl",
+    `[ "$1" = --version ] && echo 9.9.9 || exit ${works ? 0 : 3}`,
+  );
 }
 
 function install(...options) {
@@ -91,6 +99,24 @@ test("changes nothing when Node.js is too old or the download fails", () => {
   program("node", "echo 20");
   assert.match(install().output, /needs Node\.js 24/);
   assert.ok(!has(SHARED) && !has(CLAUDE));
+});
+
+test("tries the saved key instead of trusting that it is there", () => {
+  mkdirSync(join(home, ".e2e"));
+  writeFileSync(join(home, ".e2e/config.json"), "{}");
+  assert.match(install().output, /To sign in later/);
+
+  signedIn(true);
+  assert.match(install().output, /TIR: signed in/);
+});
+
+test("--status shows the skill, e2ectl and sign-in", () => {
+  assert.match(install("--status").output, /The skill is not installed/);
+  install();
+  const { code, output } = install("--status");
+  assert.equal(code, 0, output);
+  assert.match(output, /Skill \d+\.\d+\.\d+ in .*\.claude\/skills/);
+  assert.match(output, /e2ectl 9\.9\.9\nTIR: not signed in/);
 });
 
 test("names an option it does not know", () => {
