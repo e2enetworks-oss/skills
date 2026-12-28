@@ -1,7 +1,7 @@
 # Support tickets
 
 For both platforms. Tickets belong to the MyAccount project and location that is set
-([setup](setup.md#4-check-it-worked)).
+([setup](setup.md#3-choose-the-default-project-and-location)).
 
 ## Read
 

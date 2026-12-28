@@ -104,7 +104,7 @@ test("changes nothing when Node.js is too old or the download fails", () => {
 test("tries the saved key instead of trusting that it is there", () => {
   mkdirSync(join(home, ".e2e"));
   writeFileSync(join(home, ".e2e/config.json"), "{}");
-  assert.match(install().output, /To sign in later/);
+  assert.match(install().output, /say: Set up E2E/);
 
   signedIn(true);
   assert.match(install().output, /TIR: signed in/);
