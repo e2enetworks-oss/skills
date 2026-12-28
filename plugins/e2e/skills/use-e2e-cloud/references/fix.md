@@ -1,11 +1,11 @@
 # Fix something that failed
 
-Find the cause before you change anything. Reading is free; a retry on a bigger plan is not.
+Find the cause first, then fix one thing at a time.
 
 1. Read the status, then the events or logs. Quote the line that shows the cause.
 2. Match it below. If it is not here, read the product's troubleshooting page. This lists them all:
    `curl -fsS https://docs.e2enetworks.com/llms.txt | grep '/troubleshooting/'`.
-3. Say what is wrong and what you want to change. Ask first if it costs money or deletes something.
+3. Say what is wrong and what you want to change.
 4. Fix one thing, then test again.
 
 If it is still billing while broken and the fix will take a while, offer to stop it.
@@ -19,13 +19,13 @@ e2ectl endpoint worker get <endpoint-id> <worker-name>
 e2ectl endpoint log list <endpoint-id> --worker-name <worker-name> --lines 300
 ```
 
-A worker that crashes is started again, so the status can swing between `error` and `deploying`
-without ever being ready. Read the log instead of waiting.
+A worker that crashes is started again, so the status can swing between `error` and `deploying` without ever
+being ready. Read the log instead of waiting.
 
 | What you see                                                        | Cause                                                 | Fix                                                                                                                                               |
 | ------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Deploying` for 15 minutes, log shows files downloading             | Normal for a big model                                | Wait. Check that the log is moving. The GPU bills while it loads.                                                                                 |
-| `Deploying` for much longer, no worker or no log                    | Waiting for a free GPU, or the worker keeps crashing  | `endpoint worker list`. Waiting for a GPU is not billed: offer another plan or location. Crashing: read the log.                                  |
+| `Deploying` for 15 minutes, log shows files downloading             | Normal for a big model                                | Wait, and check that the log is moving.                                                                                                           |
+| `Deploying` for much longer, no worker or no log                    | Waiting for a free GPU, or the worker keeps crashing  | `endpoint worker list`. Waiting (free of charge): offer another plan or location. Crashing: read the log.                                         |
 | `401` or `403` from Hugging Face, "gated", "not have access"        | Licence not accepted, or the token is wrong           | The owner of the token accepts the licence on the model's page. Or `e2ectl external-integration update <integration-id> --token-file ./hf-token`. |
 | `404` or "not a valid model identifier"                             | Model name is misspelt                                | Use the exact `organisation/name` from Hugging Face.                                                                                              |
 | `CUDA out of memory`, or "No available memory for the cache blocks" | The model does not fit                                | A lower `max_model_length`, then a smaller or 8-bit version, then a bigger GPU.                                                                   |
@@ -36,10 +36,9 @@ without ever being ready. Read the log instead of waiting.
 | Image pull error                                                    | Wrong name or tag, or a private image                 | Check the name. Private images go through a TIR registry: `e2ectl registry list`.                                                                 |
 | `TIR_NO_CAPACITY`                                                   | No free GPU of this type                              | Another plan with `Available: yes`, or `--location Chennai`. Show the new price.                                                                  |
 
-**The CLI cannot change engine settings, disk, model or framework version on an existing endpoint.** The user
-can, in the console: Endpoints, Actions, **Update Inference**. Offer that first. The other way is to stop
-the broken one, create a new one with the right settings (show the price, wait for a yes), test it, then
-offer to delete the old one. A bigger GPU alone does not need a new endpoint:
+**To change engine settings, disk, model or framework version,** the user opens the console: Endpoints,
+Actions, **Update Inference**. Or stop the endpoint, create a new one with the right settings, test it, then
+offer to delete the old one. For a bigger GPU:
 `e2ectl endpoint upgrade <endpoint-id> --plan-id <plan-id> --wait`.
 
 It is ready, but calls fail:
@@ -81,17 +80,15 @@ For a VM use `e2ectl vm get <vm-id>`.
 
 - **MyAccount:** a node that [cannot be reached](myaccount-nodes.md#a-node-cannot-be-reached), and
   [databases and load balancers](myaccount-services.md).
-- **Training cluster:** `e2ectl training-cluster job list <cluster-id>`, then read the job's
-  output file on the login node. `node list` shows GPU errors.
-- **Kubernetes:** `e2ectl kubernetes get <cluster-id>` shows failed node pools. A failed cluster
-  still bills its control plane until it is deleted.
-- **Database:** `e2ectl database get <database-id>`. If you cannot connect, your address is
-  probably missing from `e2ectl database allowlist list <database-id>`.
+- **Training cluster:** `e2ectl training-cluster job list <cluster-id>`, then read the job's output file on
+  the login node. `node list` shows GPU errors.
+- **Kubernetes:** `e2ectl kubernetes get <cluster-id>` shows failed node pools. Delete a failed cluster once
+  you have what you need from it, to end its charge.
+- **Database:** `e2ectl database get <database-id>`. If you cannot connect, your address is probably missing
+  from `e2ectl database allowlist list <database-id>`.
 - **`TIR_LOCKED`, `TIR_BLOCKED`:** only E2E support can clear these.
 
 ## When you are stuck
 
-After two failed fixes, stop. Tell the user what you saw, what you tried and what is still billing.
-Offer a support ticket: draft it, show it to the user, and send it only after a yes. The command is
-in [support-tickets](support-tickets.md). Include the resource id, project, location, time and the
-exact error. Leave out keys, tokens and private data from logs.
+After two fixes that did not help, tell the user what you saw and what you tried, and offer a
+[support ticket](support-tickets.md). Include the resource id, project, location, time and the exact error.

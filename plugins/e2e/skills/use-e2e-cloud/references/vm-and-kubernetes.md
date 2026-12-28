@@ -14,8 +14,7 @@ e2ectl vm plan list --image-version-id <image-version-id>
 e2ectl ssh-key list
 ```
 
-Take ids from the VM lists, not from the container ones. No key yet: see
-[gpu-container](gpu-container.md#2-ssh-key). Show the price, wait for a yes, then:
+No key yet: see [gpu-container](gpu-container.md#2-ssh-key). Show the price, wait for a yes, then:
 
 ```bash
 e2ectl vm create --name web-1 --image-version-id <image-version-id> --plan-id <plan-id> \
@@ -25,8 +24,8 @@ e2ectl vm get <vm-id>
 
 `get` shows the SSH command. Test the login; SSH can take a few more seconds after `ready`.
 
-**Open it to the internet.** By default only SSH is open. For a website, make a security group that
-opens ports 80 and 443. Its rules go in a file such as `rules.json`:
+**Open it to the internet.** By default only SSH is open. For a website, make a security group that opens
+ports 80 and 443. Its rules go in a file such as `rules.json`:
 
 ```json
 [
@@ -49,25 +48,22 @@ e2ectl security-group create --name web --rules-file ./rules.json
 e2ectl vm security-group attach <vm-id> --security-group-id <security-group-id>
 ```
 
-Never open a database, an admin page or every port to the whole internet. Limit SSH to the user's own
-address when they have a fixed one.
+Keep databases and admin pages private, and limit SSH to the user's own address when they have a fixed one.
 
 **Put an app on it:** [deploy-app](deploy-app.md).
 
-**Keep the address.** A stop and a start can change it, which breaks a domain that points at it. To keep the address
-the VM has now: `e2ectl reserved-ip reserve --vm-id <vm-id>`. It charges a full month at once, which is not
-refunded, and then every month, also when unused.
+**Keep the address** when a domain points at it: `e2ectl reserved-ip reserve --vm-id <vm-id>`. It is billed by
+the month, in advance.
 
-**DNS** is not on TIR. Ask where the user manages their domain and point it at the address there. If
-that is E2E, the steps are in [myaccount](myaccount.md#console-only).
+**Point a domain at it** where the user manages the domain. For domains on E2E, see
+[myaccount](myaccount.md#console-only).
 
-Stopping a VM ends the plan's charge. The disk above the included size still bills.
+A stopped VM costs only the disk above the included size.
 
 ## Load balancer
 
-To spread traffic over several VMs or model endpoints. **One server with HTTPS does not need it:**
-[deploy-app](deploy-app.md) sets up a free certificate on the VM. It handles web traffic only. **The free
-certificate is in Chennai only.** Elsewhere the user uploads their own with
+Spreads web traffic over several VMs or model endpoints. For one server, [deploy-app](deploy-app.md) gives you
+HTTPS without it. In Chennai it comes with a free certificate; elsewhere the user uploads theirs with
 `e2ectl load-balancer certificate create`.
 
 ```bash
@@ -77,13 +73,12 @@ e2ectl load-balancer backend-group create <load-balancer-id> --name web --port 8
 e2ectl load-balancer get <load-balancer-id>
 ```
 
-Without `--no-ha` it runs two copies and **costs twice as much**. Two copies are right for production:
-let the user choose. Own domain: `e2ectl load-balancer domain add --help`. Then open the site through
-the load balancer's address.
+`--no-ha` runs one copy, for a trial. Leave it out for production: two copies, at twice the price. Own domain:
+`e2ectl load-balancer domain add --help`. Then open the site through the load balancer's address.
 
 ## Kubernetes
 
-It needs a VPC first, and both the control plane and the worker nodes bill:
+Create a VPC for it first:
 
 ```bash
 e2ectl vpc create --name k8s-net --cidr 172.16.0.0/16 --wait
@@ -100,8 +95,7 @@ e2ectl kubernetes create --name prod --version-id <version-id> --vpc-id <vpc-id>
 ```
 
 - Three control plane nodes for production, one for a trial.
-- **Need GPUs? Add the GPU pool in this first create.** A GPU pool added later bills but may not run GPU
-  work until the GPU operator is installed.
+- Need GPUs? Add the GPU pool in this first create, so the GPU operator is installed with it.
 - It can take up to an hour.
 
 Connect:
@@ -111,9 +105,8 @@ e2ectl kubernetes kubeconfig update <cluster-id> --no-set-current-context
 kubectl --context <context-name> get nodes
 ```
 
-This adds the cluster to the user's kubeconfig. Tell them first. `--no-set-current-context` keeps their
-present cluster selected, so later `kubectl` commands do not go to the wrong place. The kubeconfig is
-an admin key that cannot be cancelled: do not print it or commit it.
+This adds the cluster to the user's kubeconfig and keeps their present cluster selected. Treat the kubeconfig
+like a password.
 
-Then use `kubectl` as usual, always with `--context`. Before you delete a cluster, check for volumes and
-load balancer addresses it uses.
+Then use `kubectl` as usual, always with `--context`. Before you delete a cluster, look for volumes and load
+balancer addresses it uses.

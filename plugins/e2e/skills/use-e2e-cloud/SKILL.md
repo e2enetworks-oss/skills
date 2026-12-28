@@ -7,157 +7,123 @@ metadata:
   version: "0.3.0"
 ---
 
-# E2E Cloud
+# Build and run on E2E Cloud
 
-E2E has two platforms, and `e2ectl` runs both. Help with both equally well.
+Start with the user's goal, pick the product that fits, then open its guide and do the work with `e2ectl`.
 
-| Platform      | What it is                                                                                                  | Commands                         |
-| ------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| **TIR**       | The AI platform: Token Factory, GPUs, model endpoints, training. Also servers, Kubernetes, databases.       | `e2ectl <product> ...`           |
-| **MyAccount** | Where many customers already run servers, databases and networks. A server is a "node" here, a "VM" on TIR. | `e2ectl myaccount <product> ...` |
+E2E has two platforms, and `e2ectl` runs both:
 
-**Without the word `myaccount`, a command always works on TIR.** `vpc`, `ssh-key`, `reserved-ip`,
-`security-group` and `project` exist on both, so for a MyAccount user never leave that word out.
+- **TIR** is the AI platform: models by API, GPUs, training, and also servers, Kubernetes and databases.
+  Commands are `e2ectl <product>`.
+- **MyAccount** is where many customers already run servers, databases and networks. Commands are
+  `e2ectl myaccount <product>`. Some products, such as `vpc` and `ssh-key`, exist on both: the word
+  `myaccount` picks this one.
 
-## 1. Choose the platform
+## Choose the platform
 
-1. **They already have it on MyAccount: work there.** Do not suggest TIR. The same goes for a new thing that
-   belongs with what they have, such as a disk for their node.
-2. **It is new and stands alone: suggest TIR** once, in one sentence with a reason. This includes a plain server,
-   and a user who runs other things on MyAccount. If they prefer MyAccount, do it there and do not raise it again.
-3. **You cannot tell:** ask once, "Is this for something you already run on MyAccount, or new?"
-4. **TIR does not have it:** MySQL, MariaDB, CDN, DNS and serverless functions are on MyAccount only. Say so,
-   and use MyAccount for that piece.
+- **Something they already run on MyAccount, or a part for it:** work on MyAccount.
+- **Something new:** use TIR, and say why in one sentence. If they prefer MyAccount, use MyAccount. MySQL,
+  MariaDB, CDN, DNS and functions are on MyAccount.
+- **Unclear:** ask, "Is this for something you already run on MyAccount, or new?"
 
-## 2. Open the guide
+## What are you trying to do?
 
-Open the one that fits. Open a second only when the job reaches it. In the guides, `<skill-folder>` is the folder
-that holds this file.
+Find the closest row and open its guide. A solution can use several rows. **For anything that calls an AI
+model, start with Token Factory:** it works with OpenAI code and is paid by the token.
 
-**TIR.** For anything that calls an AI model, start with Token Factory: it works with OpenAI code and has no
-GPU to pay for.
+### On TIR
 
-| The user needs                               | Product                         | Guide                                                |
-| -------------------------------------------- | ------------------------------- | ---------------------------------------------------- |
-| To use an AI model in an app or agent        | **Token Factory**, pay by token | [token-factory](references/token-factory.md)         |
-| Their own model, or a dedicated GPU API      | Model endpoint                  | [serve-model](references/serve-model.md)             |
-| A GPU to work on: notebook, SSH, experiments | Container                       | [gpu-container](references/gpu-container.md)         |
-| To fine-tune or train                        | Container, then a cluster       | [train](references/train.md)                         |
-| A server, a website or Kubernetes            | VM, load balancer, Kubernetes   | [vm-and-kubernetes](references/vm-and-kubernetes.md) |
-| PostgreSQL, or search by meaning             | Database, vector database       | [databases](references/databases.md)                 |
-| Somewhere for data or model files            | Dataset, SFS, PFS, models       | [data-and-models](references/data-and-models.md)     |
-| "What am I paying for?", saving, cleaning up | All of them                     | [cost-and-cleanup](references/cost-and-cleanup.md)   |
+| The user wants to                        | Product                             | When to choose it                                               | Guide                                                        |
+| ---------------------------------------- | ----------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
+| Use an AI model in an app or agent       | Token Factory                       | Open models by API. The first choice for most apps              | [token-factory](references/token-factory.md)                 |
+| Serve their own or a fine-tuned model    | Model endpoint                      | They need their own GPU, or a model Token Factory does not list | [serve-model](references/serve-model.md)                     |
+| Work on a GPU                            | Container                           | Notebooks, SSH, experiments                                     | [gpu-container](references/gpu-container.md)                 |
+| Fine-tune or train a model               | Container, training cluster         | Start on one machine, then grow to a cluster                    | [train](references/train.md)                                 |
+| Run a website, API, bot or Docker        | VM                                  | Full Linux with root access                                     | [vm-and-kubernetes](references/vm-and-kubernetes.md)         |
+| Run many services, or use Helm           | Kubernetes                          | Rolling updates across several machines                         | [vm-and-kubernetes](references/vm-and-kubernetes.md)         |
+| Spread traffic over servers              | Load balancer                       | Several VMs or model endpoints behind one address               | [vm-and-kubernetes](references/vm-and-kubernetes.md)         |
+| Add and remove VMs with demand           | Autoscale group                     | Traffic rises and falls                                         | [Docs](https://docs.e2enetworks.com/tir/tir-auto-scaling.md) |
+| Store app data                           | PostgreSQL                          | The usual app database. Includes pgvector                       | [databases](references/databases.md)                         |
+| Search documents by meaning              | pgvector, vector database           | pgvector to begin with, Qdrant for large collections            | [databases](references/databases.md)                         |
+| Keep datasets, model files, shared files | Dataset, model repository, SFS, PFS | Match the storage to how it is read                             | [data-and-models](references/data-and-models.md)             |
+| Get told when something changes          | Alerts                              | Usage or health passes a limit                                  | [Docs](https://docs.e2enetworks.com/tir/alerts.md)           |
 
-**MyAccount**
+### On MyAccount
 
-| The user has or needs                                         | Guide                                                  |
-| ------------------------------------------------------------- | ------------------------------------------------------ |
-| Nodes, disks, SSH keys, images, networks, addresses, firewall | [myaccount-nodes](references/myaccount-nodes.md)       |
-| Databases, load balancers, certificates, object storage       | [myaccount-services](references/myaccount-services.md) |
-| "What am I paying for?", DNS, CDN, or a move to TIR           | [myaccount](references/myaccount.md)                   |
+| The user wants to                              | Product                          | Guide                                                  |
+| ---------------------------------------------- | -------------------------------- | ------------------------------------------------------ |
+| Run or change a server, disk, image or SSH key | Node, volume                     | [myaccount-nodes](references/myaccount-nodes.md)       |
+| Set up a network, address or firewall          | VPC, reserved IP, security group | [myaccount-nodes](references/myaccount-nodes.md)       |
+| Use MySQL, MariaDB or PostgreSQL               | DBaaS                            | [myaccount-services](references/myaccount-services.md) |
+| Spread traffic, or add a certificate           | Load balancer                    | [myaccount-services](references/myaccount-services.md) |
+| Store files                                    | Object storage (EOS)             | [myaccount-services](references/myaccount-services.md) |
+| Manage DNS, a CDN, functions or backups        | Console products                 | [myaccount](references/myaccount.md)                   |
+| Move to TIR                                    |                                  | [myaccount](references/myaccount.md)                   |
 
-**Either**
+### On both
 
-| The job                                      | Guide                                            |
-| -------------------------------------------- | ------------------------------------------------ |
-| Not signed in, wrong project, CLI is missing | [setup](references/setup.md)                     |
-| Put an app or website on a server            | [deploy-app](references/deploy-app.md)           |
-| Something failed, hangs or will not start    | [fix](references/fix.md)                         |
-| How something works, a limit, a price        | [docs](references/docs.md)                       |
-| Open, read or answer a support ticket        | [support-tickets](references/support-tickets.md) |
+| The user wants to                             | Guide                                              |
+| --------------------------------------------- | -------------------------------------------------- |
+| Sign in, switch project, or install the CLI   | [setup](references/setup.md)                       |
+| Put an app or website on a server             | [deploy-app](references/deploy-app.md)             |
+| See what they pay for, save money or clean up | [cost-and-cleanup](references/cost-and-cleanup.md) |
+| Fix something that failed or hangs            | [fix](references/fix.md)                           |
+| Know how something works, a limit or a price  | [docs](references/docs.md)                         |
+| Open, read or answer a support ticket         | [support-tickets](references/support-tickets.md)   |
 
-## 3. Check the sign-in
+For example, a document assistant can use Token Factory for the model and PostgreSQL with pgvector for search,
+and a VM for the app. Suggest the pieces the job needs.
 
-Run `e2ectl project list` for TIR, or `e2ectl myaccount project list` for MyAccount. If it lists projects,
-start the job. If it fails, open [setup](references/setup.md). Do not set up a platform the user does not use.
+## Find current details
 
-Every command works in one project and one location: Delhi, Chennai or Chennai3 (TIR only). Say which one
-before you create anything. For one command somewhere else, add `--project-id` or `--location`.
+Commands, plans, stock and prices change, so look them up:
 
-## 4. Look things up
-
-Your memory of E2E is out of date. Looking is free and quick:
-
-| You need                     | Do                                                                                                   |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| What a command takes         | `e2ectl <command> --help`. If it disagrees with this skill, the help is right.                       |
-| Ids, plans, stock, prices    | The product's own `list` and `plan list`. Never guess an id or a price, or reuse one from elsewhere. |
-| How it works, limits, how-to | The docs. Every page has a Markdown copy. Search the index, then read the page:                      |
+- **A command:** `e2ectl <command> --help`.
+- **Ids, plans, stock and prices:** the product's own `list` and `plan list`. Add `--json` to read a value
+  yourself.
+- **Anything else:** the docs. Every page has a Markdown copy. Search the index, then read the page:
 
 ```bash
 curl -fsS https://docs.e2enetworks.com/llms.txt | grep '/tir/' | grep -i 'scale to zero'
 curl -fsS https://docs.e2enetworks.com/tir/model-endpoints/how-to/set-workers-and-autoscaling.md
 ```
 
-For MyAccount use `/myaccount/`. Always filter the index, because it is very long.
-[docs](references/docs.md) has the page name of each product, and the prices that `plan list` does not show.
+## Working principles
 
-Add `--json` when you need to read a result, such as an id. Leave it out when the user reads it.
+- **Start by looking.** `e2ectl project list` (TIR) or `e2ectl myaccount project list` shows that sign-in
+  works. Each command works in one project and location: say which, or add `--project-id` and `--location`.
+- **Creating:** show one summary and go ahead on the user's yes. Suggest hourly billing. For steady use, offer
+  a committed plan with its full upfront price, and let the user choose what happens at the end: renew, hourly
+  or delete.
 
-## 5. Work with the user
+  > **Create** model endpoint `qwen-chat` · TIR · Delhi · project `research` 1 × `<plan>` · price per hour ·
+  > price per month (720 hours) · before GST
 
-- Ask only when the answer changes what you build. One short question at a time, with two or three choices and
-  your suggestion first. Use your question tool if you have one. Suggest a name yourself.
-- Use plain words. The user should not need to know the CLI.
-- Before a long wait, say what is happening and about how long it takes.
+- **Changing, stopping or deleting:** name the resource and what changes for the user, and go ahead on their
+  yes. When a command returns `CONFIRMATION_REQUIRED`, do the same, then add the option it names.
+- **Keys and passwords:** the user types them into `e2ectl` in their own terminal, or keeps them in a private
+  file. If one is pasted into the chat, help them replace it. Commands that print a secret save it to a new
+  private file:
 
-## Rules that always hold
+  ```bash
+  (umask 077; set -C; e2ectl --json token create --name my-app-<random> > my-app-token.json)
+  ```
 
-**Money**
-
-1. Reading is free: `list`, `get`, `log`, `metric`, `--help`. Do not ask before you read.
-2. Before anything that costs money, show this and **wait for a yes**. The CLI does not ask before it creates
-   something billed by the hour, so you must:
-
-   > **Create** model endpoint `qwen-chat` · TIR · Delhi · project `research`
-   > Plan and count, price per hour, price for a month (720 hours), before GST
-   > Bills until you stop it
-
-3. A yes covers that one action. A bigger plan, more workers or another plan needs a new yes.
-4. Suggest hourly billing first. A committed plan is charged up front, is not refunded, and by default **renews and
-   charges again**. Offer it only for steady use, show the full amount, and ask what should happen at the end of the
-   term (`--post-commit-behavior`; `delete` deletes the resource with its data).
-
-**Deleting, stopping and changing**
-
-5. Before you delete, stop, restart, turn off or detach something, or change a live service, name it, say what is lost
-   or goes offline, and wait for a yes. Many commands do it at once without asking. A deleted disk, workspace,
-   bucket or database cannot be brought back. Touch only what you made in this chat or what the user named.
-6. Some commands ask before they delete, restart or charge. You cannot answer, so they stop with
-   `CONFIRMATION_REQUIRED` and name the option to add. Show the user what the command will do. Add the option
-   only after their yes.
-
-**Secrets**
-
-7. Never ask for a key, token or password in chat, and never put one on a command line. The user types it into
-   `e2ectl` in their own terminal, or saves it in a file only they can read. If they paste one, do not use it:
-   tell them to delete it and make a new one.
-8. These print secrets: `token create`, `token-factory api-key create`, `eos key create` and every
-   `credential get`. Send the output to a new private file, do not read it into the chat, and keep it out of git.
-   `set -C` stops you from writing over an older key. If the command fails, delete the empty file it leaves:
-
-   ```bash
-   (umask 077; set -C; e2ectl --json token create --name my-app-<random> > my-app-token.json)
-   ```
-
-**Finishing**
-
-9. "Running" is not finished. Prove it with a real use: a model reply, an SSH login, a query.
-10. End with what you made, how to use it, **what is still billing**, and how to stop it.
+- **Talk simply.** One question at a time, with your suggestion first, in plain words.
+- **Prove it works** with a real use: a model reply, an SSH login, a query.
+- **Finish** with what you made, how to use it, what it costs, and how to stop it.
 
 ## When a command fails
 
-The exit code says what to do. With `--json` the error also has a `code` and a `next_step`.
+With `--json` the error has a `code` and a `next_step`.
 
-| Exit | Meaning                                        | Do                                                                    |
-| ---- | ---------------------------------------------- | --------------------------------------------------------------------- |
-| 1    | E2E refused it, or the change **may have run** | `list` or `get` first. Creating again without looking may bill twice. |
-| 2    | The command is wrong, or it needs a yes        | Nothing was changed. Read the message or `--help`.                    |
-| 3, 4 | Not signed in, or no project chosen            | [setup](references/setup.md)                                          |
-| 5    | A read failed because of the network           | Try again.                                                            |
+| Exit | Do                                                                 |
+| ---- | ------------------------------------------------------------------ |
+| 1    | Run `list` or `get` to see what happened, then continue from there |
+| 2    | Read the message or `--help`, and correct the command              |
+| 3, 4 | Sign in or choose a project: [setup](references/setup.md)          |
+| 5    | Try again: the network dropped                                     |
 
-After two failed tries at the same step, stop and open [fix](references/fix.md). Do not keep trying plans or
-settings that cost money.
+If the same step fails twice, open [fix](references/fix.md).
 
-If a command or option from this skill is unknown, the skill and the CLI are from different releases. Use
-`--help` to finish the job, then ask the user to [update both](references/setup.md#1-is-the-cli-there).
+E2E documentation: <https://docs.e2enetworks.com/llms.txt>

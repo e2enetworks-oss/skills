@@ -10,36 +10,36 @@ e2ectl myaccount dbaas engine list --type sql
 e2ectl myaccount dbaas plan list --type sql --db-version <version>
 ```
 
-Show the price and wait for a yes. The user saves the first password to a file only they can read. It
-needs 16 to 30 characters, with a capital letter, a small letter, a digit and one of `#?!@$%^&|,.:<>{}()`.
+Show the price and wait for a yes. The user saves the first password to a file only they can read. It needs 16
+to 30 characters, with a capital letter, a small letter, a digit and one of `#?!@$%^&|,.:<>{}()`.
 
 ```bash
 e2ectl myaccount dbaas create --name app-db --type sql --db-version <version> --plan "<plan>" \
   --database-name app --password-file ./db-password
 ```
 
-- App on a node in the same private network? Add `--vpc-id <vpc-id> --no-public-ip`. This is the safest.
-- Otherwise allow only the addresses that need it, one at a time. **While the list is empty, anyone on the internet can
-  try to log in**, so add the first address as soon as the database is ready, and never remove the last one:
+- App on a node in the same private network? Add `--vpc-id <vpc-id> --no-public-ip`.
+- Otherwise add the app's address to the whitelist as soon as the database is ready. An empty whitelist allows
+  every address, so keep at least one entry:
 
 ```bash
 e2ectl myaccount dbaas whitelist list <dbaas-id>
 e2ectl myaccount dbaas whitelist add <dbaas-id> --ip 203.0.113.10
 ```
 
-`e2ectl myaccount dbaas get <dbaas-id>` shows the address and port. The user connects with their usual
-client and types the password. Test with `select 1`.
+`e2ectl myaccount dbaas get <dbaas-id>` shows the address and port. The user connects with their usual client
+and types the password. Test with `select 1`.
 
-| The user wants                         | Do                                                                                                                          |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| A new password                         | `e2ectl myaccount dbaas reset-password <dbaas-id> --password-file ./new-password`. Apps lose access until they are updated. |
-| No public access                       | See [take a database off the internet](#take-a-database-off-the-internet).                                                  |
-| Backups, stop, a bigger plan, replicas | Console only. Steps: `https://docs.e2enetworks.com/myaccount/database.md`                                                   |
-| To delete it                           | `e2ectl myaccount dbaas delete <dbaas-id>`. Offer a copy of the data first.                                                 |
+| The user wants                         | Do                                                                                                       |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| A new password                         | `e2ectl myaccount dbaas reset-password <dbaas-id> --password-file ./new-password`. Then update the apps. |
+| No public access                       | See [take a database off the internet](#take-a-database-off-the-internet).                               |
+| Backups, stop, a bigger plan, replicas | Console only. Steps: `https://docs.e2enetworks.com/myaccount/database.md`                                |
+| To delete it                           | `e2ectl myaccount dbaas delete <dbaas-id>`. Offer a copy of the data first.                              |
 
 ### Take a database off the internet
 
-In this order, or the app loses its database:
+In this order, the app keeps its database:
 
 1. Put the database and the app's node in the same VPC:
 
@@ -48,22 +48,21 @@ In this order, or the app loses its database:
    e2ectl myaccount node vpc attach <node-id> --vpc-id <vpc-id>
    ```
 
-2. If its whitelist has entries, the VPC's address range must be on it too. If the CLI does not take a range, the user
-   adds it in the console: `https://docs.e2enetworks.com/myaccount/database/how-to/whitelist-an-ip-address.md`
+2. If its whitelist has entries, the VPC's address range must be on it too. If the CLI does not take a range,
+   the user adds it in the console:
+   `https://docs.e2enetworks.com/myaccount/database/how-to/whitelist-an-ip-address.md`
 3. Change the app to the database's private address, and test it.
-4. Ask what else connects from outside. Then, after a yes: `e2ectl myaccount dbaas public-ip detach <dbaas-id>`.
+4. Ask what else connects from outside. Then, after a yes:
+   `e2ectl myaccount dbaas public-ip detach <dbaas-id>`.
 
-### Charges and problems
-
-**Stopping a database does not stop its charge**, and nor does it for its replicas. Only deleting does.
+A database and its replicas are billed until they are deleted, stopped or running.
 
 **Cannot connect:** check the status, then the whitelist (the user's address may have changed), then the
 address, port, user and password.
 
 ## Load balancers
 
-`HTTP`, `HTTPS` or `BOTH` for websites and APIs. `TCP` for anything else. A powered-off load balancer is still
-billed until it is deleted.
+`HTTP`, `HTTPS` or `BOTH` for websites and APIs. `TCP` for anything else.
 
 ```bash
 e2ectl myaccount lb list
@@ -84,13 +83,12 @@ e2ectl myaccount lb create --name web-lb --plan <plan> --frontend-protocol HTTP 
   `--ssl-certificate-id <certificate-id>`. The user imports one in the console:
   `https://docs.e2enetworks.com/myaccount/load-balancer/how-to/add-an-ssl-certificate.md`
 - For a domain, the user points it at the load balancer's public address, where the domain is managed.
-- Two firewalls must allow the traffic: the load balancer's (80 and 443 from everyone) and each server's (the app's port
-  from the load balancer's private address). The first is set in the console:
+- Two firewalls must allow the traffic: the load balancer's (80 and 443 from everyone) and each server's (the
+  app's port from the load balancer's private address). The first is set in the console:
   `https://docs.e2enetworks.com/myaccount/load-balancer/how-to/manage-network-and-security-groups.md`
 - `TCP` also needs `--port`.
 - For a private one: `--lb-type internal --vpc-id <vpc-id>`.
-- It checks each web server by opening `/`. If a server is up but gets no traffic, open that path on it
-  first.
+- It checks each web server by opening `/`, so that path should answer.
 
 Swap a server without downtime. Add the new one, test it, then remove the old one:
 
@@ -108,9 +106,9 @@ e2ectl myaccount lb update <load-balancer-id> --frontend-protocol BOTH \
   --ssl-certificate-id <certificate-id> --redirect-http-to-https
 ```
 
-**Attaching the first VPC to a load balancer can take the site down.** It loses its private address and reaches the
-servers only through the VPC, so every server needs an address there, and its firewall and the backend list must use the
-new addresses. Plan this with the user, and do it when little depends on it.
+Move one into a VPC: it then reaches its servers through the VPC. Give every server an address there first,
+attach the VPC, then update the backend list and firewalls to the new addresses. Pick a quiet time with the
+user.
 
 ## Object storage (EOS)
 
@@ -119,7 +117,7 @@ e2ectl myaccount eos bucket list
 e2ectl myaccount eos bucket create my-bucket
 ```
 
-An app needs an access key. The secret is shown only once, so save it to a private file:
+An app needs an access key. Save it to a private file:
 
 ```bash
 (umask 077; set -C; e2ectl --json myaccount eos key create --name myapp > eos-key.json)
@@ -127,8 +125,7 @@ e2ectl myaccount eos key list
 e2ectl myaccount eos access grant my-bucket --access-key <access-key> --role writer
 ```
 
-Give the smallest role that works: `reader`, `writer` or `admin`. Take the access key, which is not
-secret, from `key list`. Files are copied with an S3 tool such as `mc`; the user enters the secret when
-the tool asks for it.
+Give the smallest role that works: `reader`, `writer` or `admin`. Take the access key from `key list`. Files
+are copied with an S3 tool such as `mc`; the user enters the secret when the tool asks for it.
 
-Deleting a bucket deletes every file in it.
+Deleting a bucket deletes the files in it.

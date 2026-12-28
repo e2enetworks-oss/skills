@@ -1,6 +1,7 @@
 # Token Factory
 
-Call open models through an API that works like OpenAI's. E2E runs the models. The user pays only for the tokens they use: no GPU, no hourly charge, nothing to stop.
+Call open models through an API that works like OpenAI's. E2E runs the models. The user pays only for the
+tokens they use: no GPU, no hourly charge, nothing to stop.
 
 **Start here for anything that calls a model:** a chatbot, an agent, summaries, search over documents, or
 moving an app off OpenAI. Move to [their own GPU](serve-model.md) only when:
@@ -19,7 +20,7 @@ e2ectl token-factory model get <model-id>
 
 `model get` shows the prices, the context window, the address (`base_url`) and what the model can do. Check
 that it has what the app needs: tools, JSON output, images or reasoning. Offer two or three that fit, with
-their prices, and recommend one. Use only models that are in the list.
+their prices, and recommend one.
 
 **What will it cost?** Requests per month × (input tokens × input price + output tokens × output price).
 Prices are per million tokens. Input that repeats from request to request, such as a long system prompt, is
@@ -27,14 +28,13 @@ billed at the lower cached price when it comes first and stays the same.
 
 ## 2. Make a key
 
-Creating a key is free; requests made with it are billed. A prepaid account needs credit first. Save the key
-without showing it, because it is shown only once:
+Save the key straight to a private file. A prepaid account needs some credit first:
 
 ```bash
 (umask 077; set -C; e2ectl --json token-factory api-key create --name my-app --expires-in 90d > tf-key.json)
 ```
 
-One key works for every model. Tell the user when it expires. An E2E auth token does not work here.
+One key works for every model. Tell the user when it expires.
 
 ## 3. Prove it works
 
@@ -60,14 +60,14 @@ reply = client.chat.completions.create(
 print(reply.choices[0].message.content)
 ```
 
-- The key goes in an environment variable on the server. Never in the code, a web page or a mobile app. This adds it
-  to the app's `.env` file without showing it. First check that git ignores that file:
+- Keep the key on the server, in an environment variable. This adds it to the app's `.env` file, which git
+  should ignore:
 
   ```bash
   (umask 077; node -p '"TOKEN_FACTORY_API_KEY=" + JSON.parse(fs.readFileSync("tf-key.json")).items[0].key' >> .env)
   ```
 
-- Stream long answers. A request that is not streamed fails after four minutes.
+- Stream long answers. Requests without streaming have four minutes.
 - On `429`, `502` or `503`, wait and try again, a little longer each time.
 - Prompts and answers are not stored.
 
@@ -81,8 +81,8 @@ Tools, JSON output, images and reasoning:
 | Total requests and tokens | `e2ectl token-factory analytics get --interval 7d`                                    |
 | One model's cost          | `e2ectl token-factory model metric list <model-id> --interval 7d`. It is an estimate. |
 | To see the keys           | `e2ectl token-factory api-key list`                                                   |
-| To pause a key            | `e2ectl token-factory api-key block <key-id>`. It can be unblocked.                   |
-| To end a key for good     | `e2ectl token-factory api-key delete <key-id>`. Apps that use it stop at once.        |
+| To pause a key            | `e2ectl token-factory api-key block <key-id>`, and `unblock` to resume                |
+| To end a key for good     | `e2ectl token-factory api-key delete <key-id>`, once apps use a new one               |
 
 If a key leaked, block it first, then make a new one.
 

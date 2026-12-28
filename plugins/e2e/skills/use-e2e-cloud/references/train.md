@@ -1,11 +1,11 @@
 # Fine-tune or train
 
-`e2ectl` has no single "fine-tune" command. You run the training yourself, on a container or a
-training cluster.
+`e2ectl` has no single "fine-tune" command. You run the training yourself, on a container or a training
+cluster.
 
-First ask what they want to improve. If it is knowledge (their documents), searching the documents is
-often cheaper and easier to update: [databases](databases.md). If it is style, format or a narrow task,
-fine-tuning fits. Try a good prompt on [Token Factory](token-factory.md) first; it takes minutes.
+First ask what they want to improve. If it is knowledge (their documents), searching the documents is often
+cheaper and easier to update: [databases](databases.md). If it is style, format or a narrow task, fine-tuning
+fits. Try a good prompt on [Token Factory](token-factory.md) first; it takes minutes.
 
 | Choose                          | When                                                                         |
 | ------------------------------- | ---------------------------------------------------------------------------- |
@@ -14,21 +14,20 @@ fine-tuning fits. Try a good prompt on [Token Factory](token-factory.md) first; 
 
 ## 1. Check the data
 
-Do this before paying for a GPU:
+Before you pick a GPU:
 
 ```bash
 node <skill-folder>/scripts/check-dataset.mjs ./train.jsonl
 ```
 
-It checks every line of a JSONL file: valid JSON, chat (`messages` or `conversations`) or instruction format, empty
-answers, repeats, and very long examples. Fix the errors first. Keep 5 to 10 percent of the examples
-aside, to test on later.
+It checks the format, empty messages, repeats and very long examples in a JSONL file. Fix what it finds. Keep
+5 to 10 percent of the examples aside, to test on later.
 
 ## 2. Pick the GPU
 
 LoRA on an 8-billion model fits in 24 GB, and QLoRA in less. For other sizes, start from
-[the weights table](serve-model.md#2-size-the-gpu) and add room for training: about 1.5 times
-the weights for LoRA. These are estimates. Prove them with the short run in step 4.
+[the weights table](serve-model.md#2-size-the-gpu) and add room for training: about 1.5 times the weights for
+LoRA. The short run in step 4 confirms it.
 
 ## 3. Set up
 
@@ -48,8 +47,8 @@ Use the training library the user knows. If they have no preference, E2E has a c
 walk-through. Use its steps with your own base model:
 `https://docs.e2enetworks.com/tir/tir-instance/how-to/fine-tune-llama-3-with-llama-factory.md`
 
-Keep the environment, the model cache and the output under `/home/jovyan`, or a restart loses them. For
-example, set `HF_HOME=/home/jovyan/hf`.
+Keep the environment, the model cache and the output under `/home/jovyan`. For example, set
+`HF_HOME=/home/jovyan/hf`.
 
 ## 4. Short run, then the long one
 
@@ -62,8 +61,7 @@ example, set `HF_HOME=/home/jovyan/hf`.
 ssh root@<address> 'cd /home/jovyan/run || exit 1; nohup ./train.sh > train.log 2>&1 < /dev/null & echo $!'
 ```
 
-4. Look at the log now and then, not every few seconds. When it ends, read the last lines and check
-   that the output files exist. The end of the process does not mean that it worked.
+4. Look at the log now and then. When it ends, read the last lines and check that the output files are there.
 
 ## 5. Check, save, serve, stop
 
@@ -71,16 +69,15 @@ ssh root@<address> 'cd /home/jovyan/run || exit 1; nohup ./train.sh > train.log 
 2. Copy the result off the container, into a model repository. For an adapter, first check
    `base_model_name_or_path` in `adapter_config.json`.
 3. Serve it: [serve-model](serve-model.md#3-create).
-4. **Stop the container.** Offer this as soon as the files are safe.
+4. Offer to stop the container once the files are saved.
 
 ## Training cluster
 
-It needs an SSH key and at least one SFS, which holds each user's home folder. If there is no SFS, create one
-first ([shared storage](data-and-models.md#shared-storage)): it bills on its own.
+It needs an SSH key and at least one SFS, which holds each user's home folder. If there is none, create
+[shared storage](data-and-models.md#shared-storage) first.
 
-**Start with one node** to test the job, unless the user wants all of them at once. More are added with
-`e2ectl training-cluster scale <cluster-id> --nodes 4`, but only while E2E has free nodes beside the first one. If
-the user cannot risk that, create them all now. On free credit, the cluster is deleted when the credit runs out.
+Start with one node to test the job, then grow with `e2ectl training-cluster scale <cluster-id> --nodes 4`.
+New nodes come from free ones beside the first, so to be sure of all of them, create them together.
 
 ```bash
 e2ectl training-cluster plan list
@@ -89,13 +86,12 @@ e2ectl training-cluster create --name llm-train --plan-id <plan-id> --nodes 1 \
   --image-version-id <image-version-id> --ssh-key-id <ssh-key-id> --sfs-id <sfs-id>:/shared --wait
 ```
 
-- **The price is per node.** Multiply it before you show it.
+- The price is per node: show the total.
 - `e2ectl training-cluster get <cluster-id>` prints the SSH command.
-- Submit jobs on the login node, with the script on shared storage: `sbatch /shared/train.sh`. The CLI
-  cannot submit or cancel jobs.
+- Submit jobs on the login node, with the script on shared storage: `sbatch /shared/train.sh`.
 - Watch with `e2ectl training-cluster job list <cluster-id>` and
   `e2ectl training-cluster metric list <cluster-id>`. Low GPU use usually means slow data loading.
 - For a job over several nodes, read this first:
   `https://docs.e2enetworks.com/tir/tir-slurm-cluster/how-to/run-multi-node-training.md`
-- It cannot be paused. `e2ectl training-cluster terminate <cluster-id>` ends it for good and stops
-  its billing. Storage stays, and still bills.
+- When the work is done, `e2ectl training-cluster terminate <cluster-id>` deletes the cluster and ends its
+  billing. The SFS stays, with its own price.

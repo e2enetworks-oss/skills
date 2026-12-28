@@ -20,8 +20,7 @@ shorter or more common word:
 curl -fsS https://docs.e2enetworks.com/llms.txt | grep '/myaccount/' | grep -i 'snapshot'
 ```
 
-Never read the whole index: it has over 1500 lines. Do not guess an address either: a wrong one gives error 404.
-Take it from the index.
+The index is long, so filter it, and take page addresses from it.
 
 ## What is in a product's folder
 
@@ -40,7 +39,7 @@ When you tell the user something from the docs, give them the link without `.md`
 
 ## Page names
 
-They are often not the same as the command.
+Page names for each command:
 
 | Command on TIR                     | Page                                                          |
 | ---------------------------------- | ------------------------------------------------------------- |
@@ -81,18 +80,17 @@ MyAccount products with no command, which the user runs in the console: `/myacco
 
 ## Prices
 
-Take them from the first place that has them. If none does, say that you could not find the price.
+Take them from the first place that has them.
 
 1. **`plan list`** of the product shows what this account can buy in this location, with the price. It exists
-   for endpoints, containers, VMs, training clusters, private clusters, Kubernetes, databases, vector databases,
-   load balancers, firewalls and autoscale groups, and on MyAccount for nodes, volumes, databases, load
-   balancers and VPCs.
+   for endpoints, containers, VMs, training clusters, private clusters, Kubernetes, databases, vector
+   databases, load balancers, firewalls and autoscale groups, and on MyAccount for nodes, volumes, databases,
+   load balancers and VPCs.
 2. **`e2ectl token-factory model list`** shows the price per million tokens.
 3. **`curl -fsS https://www.e2enetworks.com/pricing.md`** has object storage, PFS, saved images, snapshots and
-   CDP backups.
-   Its SFS price is for MyAccount.
-4. **The console** shows the price of the rest on the page where you create it: SFS, disk datasets and reserved IPs. Ask
-   the user to read it there.
+   CDP backups. Its SFS price is for MyAccount.
+4. **The console** shows the price of the rest on the page where you create it: SFS, disk datasets and
+   reserved IPs. Ask the user to read it there.
 
 A month is 720 hours. Prices are before 18% GST. The price of a plan covers all its GPUs, but many products
-charge it **per node or per worker**: multiply before you show it.
+charge it per node or per worker: show the total.

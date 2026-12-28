@@ -46,9 +46,10 @@ If you change SKILL.md, also go through [tests/prompts.md](tests/prompts.md) wit
 - Take every command from `e2ectl <command> --help`. Write TIR commands as `e2ectl <product> ...`
   and MyAccount commands as `e2ectl myaccount <product> ...`.
 - Do not copy what goes out of date: prices, plan names, ids, model lists, versions. Say where to look.
-- Do not copy what the docs or `--help` already explain well: link to the page's `.md`. Add what they do not: which option to pick, what
-  goes wrong, what still bills.
-- Say when a step costs money, deletes something, restarts something or prints a secret.
+- Do not copy what the docs or `--help` already explain well: link to the page's `.md`. Add which option to pick,
+  the right order, and what it costs.
+- Write steps, not warnings. Put the safe way into the step itself. Rules for every job are in "Working principles" in
+  SKILL.md, once.
 - Plain English, short sentences. Explain an uncommon word the first time.
 - SKILL.md stays under 170 lines and each guide under 200. The tests check this.
 
