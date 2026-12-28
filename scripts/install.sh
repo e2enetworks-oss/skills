@@ -62,6 +62,20 @@ skill_folders() {
 
 has_claude() { [ -d "$CLAUDE_FOLDER" ] || command -v claude >/dev/null; }
 
+# An update keeps the agents that were chosen the first time.
+is_update() {
+  local claude=false others=false
+  if [ -f "$CLAUDE_FOLDER/skills/$SKILL/SKILL.md" ]; then claude=true; fi
+  if [ -f "$HOME/.agents/skills/$SKILL/SKILL.md" ]; then others=true; fi
+
+  case "$claude $others" in
+    "true true") AGENTS=all ;;
+    "true false") AGENTS=claude ;;
+    "false true") AGENTS=others ;;
+    *) return 1 ;;
+  esac
+}
+
 choose_agents() {
   say "This adds the E2E skill to your coding agents and installs e2ectl, the tool it uses."
   say ""
@@ -186,7 +200,11 @@ remove_skill() {
 
 install_all() {
   require_node
-  if "$ASK"; then choose_agents; fi
+  if is_update; then
+    say "Updating the E2E skill and e2ectl. To choose other agents, run this with --remove first."
+  elif "$ASK"; then
+    choose_agents
+  fi
   download_skill
   add_skill
   install_cli

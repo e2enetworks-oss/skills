@@ -87,6 +87,13 @@ test("replaces copies from earlier versions and keeps a backup", () => {
   assert.ok(has(SHARED) && has(".e2e/backups"));
 });
 
+test("an update keeps the agents that were chosen the first time", () => {
+  install();
+  rmSync(join(home, ".agents"), { recursive: true });
+  assert.match(install().output, /Updating the E2E skill/);
+  assert.ok(has(CLAUDE) && !has(SHARED));
+});
+
 test("--remove takes the skill out again", () => {
   install();
   assert.equal(install("--remove").code, 0);

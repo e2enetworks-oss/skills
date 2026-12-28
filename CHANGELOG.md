@@ -2,6 +2,16 @@
 
 All notable changes to `e2enetworks-skills` are documented here.
 
+## [0.3.3] - 2026-12-29
+
+### Changed
+
+- Setup asks which platform to use, with TIR recommended, and marks the suggested region
+
+### Fixed
+
+- The installer asks which agents should have the skill only the first time. Running it again updates those agents without questions
+
 ## [0.3.2] - 2026-12-29
 
 ### Changed

@@ -4,7 +4,7 @@ description: Run AI and cloud work on E2E Networks (TIR and MyAccount) with the 
 license: MIT
 compatibility: Needs the e2ectl CLI 0.10 or later (Node.js 24 or later) and internet access.
 metadata:
-  version: "0.3.2"
+  version: "0.3.3"
 ---
 
 # Build and run on E2E Cloud

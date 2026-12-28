@@ -1,8 +1,14 @@
 # Setup
 
-Set the user up in the chat: get a key, then choose a default project and location together. Set up TIR,
-unless they already work on MyAccount. Ask one question at a time, with buttons if your tool has them. Do only
-the steps that are missing.
+Set the user up in the chat: get a key, then choose a default project and location together. Do only the steps
+that are missing.
+
+Ask one question at a time, with buttons if your tool has them. Put your suggestion first and mark it
+**(Recommended)**. Start with the platform, unless it is clear from what they asked for:
+
+1. **TIR (Recommended):** AI models, GPUs and new servers
+2. **MyAccount:** nodes they already have
+3. **Both**
 
 ## 1. Is the CLI there?
 
@@ -44,8 +50,9 @@ If a key is already saved under that name, ask before you replace it. Once it wo
 
 ## 3. Choose the default project and location
 
-If there is only one account, use it. Show the projects by name, suggest one, and ask. Then ask for the
-location: Delhi, Chennai or Chennai3. Suggest **Delhi**, unless they already run things somewhere else.
+If there is only one account, use it. Show the projects by name and ask for one. Then ask for the location:
+**Delhi (Recommended)**, Chennai or Chennai3. If they already run things in another location, recommend that
+one.
 
 ```bash
 e2ectl account list
