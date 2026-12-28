@@ -23,13 +23,13 @@ You need [Node.js](https://nodejs.org) 24 or later.
 curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts/install.sh | bash
 ```
 
-This adds the skill to your agents, installs [`e2ectl`](https://github.com/e2enetworks-oss/e2ectl), the command-line tool
-it uses. Then start a new session in your agent and say "Set up E2E".
+This adds the skill to your agents and installs [`e2ectl`](https://github.com/e2enetworks-oss/e2ectl), the command-line
+tool it uses. Then start a new session in your agent and say "Set up E2E".
 
 Run it again to update. To check what is installed, end the command with `| bash -s -- --status`. To remove the
 skill, use `--remove` in the same place. On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install).
 
-Prefer a plugin? Use one of these instead, then ask your agent to set up `e2ectl`:
+Prefer a plugin? Use one of these instead, then say "Set up E2E":
 
 ```bash
 # Claude Code

@@ -62,6 +62,20 @@ skill_folders() {
 
 has_claude() { [ -d "$CLAUDE_FOLDER" ] || command -v claude >/dev/null; }
 
+# An update keeps the agents that were chosen the first time.
+is_update() {
+  local claude=false others=false
+  if [ -f "$CLAUDE_FOLDER/skills/$SKILL/SKILL.md" ]; then claude=true; fi
+  if [ -f "$HOME/.agents/skills/$SKILL/SKILL.md" ]; then others=true; fi
+
+  case "$claude $others" in
+    "true true") AGENTS=all ;;
+    "true false") AGENTS=claude ;;
+    "false true") AGENTS=others ;;
+    *) return 1 ;;
+  esac
+}
+
 choose_agents() {
   say "This adds the E2E skill to your coding agents and installs e2ectl, the tool it uses."
   say ""
@@ -110,8 +124,17 @@ add_skill() {
   done
 }
 
+has_latest_cli() {
+  command -v e2ectl >/dev/null && [ "$(e2ectl --version)" = "$(npm view @e2enetworks-oss/e2ectl version 2>/dev/null)" ]
+}
+
 install_cli() {
-  say "Installing e2ectl..."
+  if has_latest_cli; then
+    say "e2ectl $(e2ectl --version) is already installed and up to date"
+    return
+  fi
+
+  say "Installing the latest e2ectl..."
   npm install --global --no-fund --no-audit --loglevel=error @e2enetworks-oss/e2ectl@latest ||
     stop "npm could not install e2ectl. The reason is above.
 If it says EACCES, let npm use a folder of your own, then run this again:
@@ -186,7 +209,11 @@ remove_skill() {
 
 install_all() {
   require_node
-  if "$ASK"; then choose_agents; fi
+  if is_update; then
+    say "Updating the E2E skill. To choose other agents, run this with --remove first."
+  elif "$ASK"; then
+    choose_agents
+  fi
   download_skill
   add_skill
   install_cli
