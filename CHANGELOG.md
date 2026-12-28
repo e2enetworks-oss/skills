@@ -11,6 +11,7 @@ All notable changes to `e2enetworks-skills` are documented here.
 ### Fixed
 
 - The installer asks which agents should have the skill only the first time. Running it again updates those agents without questions
+- The installer leaves e2ectl alone when you already have the latest version
 
 ## [0.3.2] - 2026-12-29
 

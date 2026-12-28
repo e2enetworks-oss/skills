@@ -124,8 +124,17 @@ add_skill() {
   done
 }
 
+has_latest_cli() {
+  command -v e2ectl >/dev/null && [ "$(e2ectl --version)" = "$(npm view @e2enetworks-oss/e2ectl version 2>/dev/null)" ]
+}
+
 install_cli() {
-  say "Installing e2ectl..."
+  if has_latest_cli; then
+    say "e2ectl $(e2ectl --version) is already installed and up to date"
+    return
+  fi
+
+  say "Installing the latest e2ectl..."
   npm install --global --no-fund --no-audit --loglevel=error @e2enetworks-oss/e2ectl@latest ||
     stop "npm could not install e2ectl. The reason is above.
 If it says EACCES, let npm use a folder of your own, then run this again:
@@ -201,7 +210,7 @@ remove_skill() {
 install_all() {
   require_node
   if is_update; then
-    say "Updating the E2E skill and e2ectl. To choose other agents, run this with --remove first."
+    say "Updating the E2E skill. To choose other agents, run this with --remove first."
   elif "$ASK"; then
     choose_agents
   fi

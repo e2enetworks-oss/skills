@@ -51,8 +51,8 @@ If a key is already saved under that name, ask before you replace it. Once it wo
 ## 3. Choose the default project and location
 
 If there is only one account, use it. Show the projects by name and ask for one. Then ask for the location:
-**Delhi (Recommended)**, Chennai or Chennai3. If they already run things in another location, recommend that
-one.
+**Delhi (Recommended)**, Chennai or Chennai3. Delhi has the most products. If they already run things in
+another location, recommend that one, so that data and compute stay together.
 
 ```bash
 e2ectl account list
@@ -77,13 +77,6 @@ A project that another account shared with the user is not in the list, so take 
 
 A user who has only MyAccount makes the key at <https://myaccount.e2enetworks.com>: **API**, then **Create new
 Token**, with **Write** ticked. Then they run `e2ectl configure --platform myaccount` in their own terminal.
-
-## Which location
-
-- Where the user already runs things. Otherwise **Delhi**: it has the most products, and PFS is Delhi only.
-- PostgreSQL and vector databases are in Delhi and Chennai.
-- If a GPU is out of stock in one location, look at the same `plan list` with `--location Chennai`.
-- Keep data and compute in the same location.
 
 ## In scripts and CI
 

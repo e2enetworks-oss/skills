@@ -29,10 +29,7 @@ beforeEach(() => {
   execFileSync("tar", ["-czf", `${home}/s.tgz`, "-C", REPO, "./plugins"]);
   program("node", `exec "${process.execPath}" "$@"`);
   program("curl", `cat "${home}/s.tgz"`);
-  program(
-    "npm",
-    `echo "npm $*" >> "${home}/calls"; [ "$1" != prefix ] || echo "${home}"`,
-  );
+  latestCli("10.0.0");
   signedIn(false);
 });
 
@@ -42,6 +39,14 @@ function program(name, body) {
   writeFileSync(join(home, "bin", name), `#!/bin/bash\n${body}\n`, {
     mode: 0o755,
   });
+}
+
+function latestCli(version) {
+  program(
+    "npm",
+    `echo "npm $*" >> "${home}/calls"
+case "$1" in prefix) echo "${home}" ;; view) echo ${version} ;; esac`,
+  );
 }
 
 // "e2ectl project list" works only with a key that E2E accepts.
@@ -73,6 +78,12 @@ test("adds the skill for every agent and installs the latest e2ectl", () => {
   assert.ok(has(SHARED) && has(CLAUDE));
   assert.match(readFileSync(join(home, "calls"), "utf8"), /e2ectl@latest/);
   assert.match(output, /Installed e2ectl 9\.9\.9/);
+});
+
+test("leaves e2ectl alone when it is the latest version", () => {
+  latestCli("9.9.9");
+  assert.match(install().output, /e2ectl 9\.9\.9 is already installed/);
+  assert.doesNotMatch(readFileSync(join(home, "calls"), "utf8"), /install/);
 });
 
 test("replaces copies from earlier versions and keeps a backup", () => {

@@ -34,10 +34,13 @@ Before the first command, see what is saved:
 e2ectl --json profile list
 ```
 
-`tir` and `myaccount` show the project and location saved for each platform. If they are there, use them and
-tell the user which. If `e2ectl` or the one you need is missing, or a command says the key is refused (exit
-3), open [setup](references/setup.md) and set it up with the user in the chat. Then carry on with what they
-asked for. Questions about products, docs and prices need no setup.
+`tir` and `myaccount` show the project and location saved for each platform.
+
+- **Saved:** use them, and tell the user which.
+- **Missing, or a command says the key is refused (exit 3):** open [setup](references/setup.md) and set it up
+  with the user in the chat. Then carry on with what they asked for.
+
+Questions about products, docs and prices need no setup.
 
 ## What are you trying to do?
 
