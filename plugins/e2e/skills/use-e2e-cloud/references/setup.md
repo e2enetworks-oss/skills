@@ -1,7 +1,8 @@
 # Setup
 
-Get the user signed in and pointed at one project, on the platform they use. They sign in themselves, in their
-own terminal.
+Set the user up in the chat: get a key, then choose a default project and location together. Set up TIR,
+unless they already work on MyAccount. Ask one question at a time, with buttons if your tool has them. Do only
+the steps that are missing.
 
 ## 1. Is the CLI there?
 
@@ -9,8 +10,7 @@ own terminal.
 e2ectl --version
 ```
 
-If it is missing or older than 0.10, give the user this command. It installs the latest CLI and this skill,
-and offers to sign them in:
+If it is missing or older than 0.10, give the user this command. It installs the latest CLI and this skill:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts/install.sh | bash
@@ -19,61 +19,57 @@ curl -fsSL https://raw.githubusercontent.com/e2enetworks-oss/skills/main/scripts
 It needs Node.js 24 or later. If `node --version` is older, the user updates Node first, from
 https://nodejs.org or with the version manager they already use.
 
-## 2. Make a key
+## 2. Get a key
 
-The user needs an API key and an auth token. One pair works for both platforms. Give them the steps for the
-platform they use:
+Ask the user to:
 
-**TIR**
+1. Open <https://tir.e2enetworks.com> and go into a project.
+2. Select **Account settings** at the bottom of the side menu, then **Project Management**, then **Personal
+   Access Tokens**.
+3. Select **Create Token**, keep the suggested name, and select **Create Token** again.
+4. Select **Download Config**, and tell you where the file is. It is usually `~/Downloads/config.json`.
 
-1. Open <https://tir.e2enetworks.com> and go into the project.
-2. Select **Account settings** at the bottom of the side menu.
-3. In **Project Management**, open **Personal Access Tokens** and select **Create Token**.
-4. Keep the suggested name and select **Create Token** again.
-5. Keep the page open. It shows the **API key** and the **Auth token**.
+No account yet? Sign up at <https://myaccount.e2enetworks.com/accounts/signup>.
 
-**MyAccount**
-
-1. Open <https://myaccount.e2enetworks.com> and select **API** in the sidebar.
-2. Select **Create new Token**, type a name, and tick **Write** so that it can create and change things.
-3. Select **Generate**. Copy the **API Key** and the **Auth Token** now: they are shown only once.
-
-No account yet? Sign up at <https://myaccount.e2enetworks.com/accounts/signup>, for either platform.
-
-## 3. Sign in
-
-The user runs this in their own terminal, so the key stays out of the chat:
-
-| They use  | Command                                     |
-| --------- | ------------------------------------------- |
-| TIR       | `e2ectl configure`                          |
-| MyAccount | `e2ectl configure --platform myaccount`     |
-| Both      | `e2ectl configure --platform tir myaccount` |
-
-They paste the API key, then the auth token. Nothing shows while they paste. Then they choose a project and a
-location. Ask them to tell you when it is done.
-
-## 4. Check it worked
+Save the key without showing it:
 
 ```bash
-e2ectl project list
+node -p 'const key = JSON.parse(fs.readFileSync("<file>")); JSON.stringify({ tir: { api_key: key.api_key, api_auth_token: key.auth_token } })' \
+  | e2ectl --json profile import --file /dev/stdin --default tir
+```
+
+If a key is already saved under that name, ask before you replace it. Once it works, offer to delete the file.
+
+**Prefer to type the key?** The user runs `e2ectl configure` in their own terminal.
+
+## 3. Choose the default project and location
+
+If there is only one account, use it. Show the projects by name, suggest one, and ask. Then ask for the
+location: Delhi, Chennai or Chennai3. Suggest **Delhi**, unless they already run things somewhere else.
+
+```bash
+e2ectl account list
+e2ectl project list --account-id <account-id>
+e2ectl --no-input configure --tir-account-id <account-id> --tir-project-id <project-id> --tir-location Delhi
+```
+
+Tell the user what is saved, and that they can say "switch project" or "switch location" at any time. For one
+command only, add `--project-id` or `--location` to it.
+
+## MyAccount
+
+Do this when the user works on MyAccount. The same key works there. Show the projects, ask for one, then ask
+for Delhi or Chennai:
+
+```bash
 e2ectl myaccount project list
-```
-
-Run only the line for the platform in use, and tell the user which project and location you will use.
-
-If the wrong one is saved, change it. You can run this yourself once the user is signed in. For TIR, take the
-ids from `e2ectl account list` and `e2ectl project list`:
-
-```bash
-e2ectl configure --platform tir --tir-account-id <account-id> --tir-project-id <project-id> --tir-location Delhi
-```
-
-For MyAccount, also when the user is signed in but never chose a MyAccount project:
-
-```bash
 e2ectl myaccount configure --project-id <project-id> --location Delhi
 ```
+
+A project that another account shared with the user is not in the list, so take its id from them.
+
+A user who has only MyAccount makes the key at <https://myaccount.e2enetworks.com>: **API**, then **Create new
+Token**, with **Write** ticked. Then they run `e2ectl configure --platform myaccount` in their own terminal.
 
 ## Which location
 
@@ -92,8 +88,8 @@ No saved sign-in is needed. Put these in the CI system's secret store: `E2E_API_
 
 | What you see                         | Do                                                                                                     |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Exit 3, key or token refused         | The user makes a new key and token, and signs in again (steps 2 and 3).                                |
-| Exit 4, no account or project chosen | Step 4.                                                                                                |
+| Exit 3, key or token refused         | The user makes a new key and token, and you import it (step 2).                                        |
+| Exit 4, no account or project chosen | Step 3.                                                                                                |
 | `TIR_FORBIDDEN`                      | A project lead gives the user a role that allows it.                                                   |
 | `TIR_ACCOUNT_STATE`                  | Email, identity check or account status. Read the message; the user finishes that step in the console. |
 | `TIR_INSUFFICIENT_CREDIT`            | The user adds credit in the TIR console.                                                               |

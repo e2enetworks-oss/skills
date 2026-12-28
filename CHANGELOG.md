@@ -2,6 +2,14 @@
 
 All notable changes to `e2enetworks-skills` are documented here.
 
+## [0.3.2] - 2026-12-29
+
+### Changed
+
+- Setup happens in the chat again. Say "Set up E2E": the agent helps you get a TIR key, saves it from the file you download, then asks which project and region to use by default
+- MyAccount is set up only when you use it
+- The installer no longer asks you to sign in. It tells you to say "Set up E2E" to your agent
+
 ## [0.3.1] - 2026-12-29
 
 ### Added

@@ -139,51 +139,18 @@ show_sign_in() {
   if works_on_myaccount; then say "MyAccount: signed in"; else say "MyAccount: not signed in"; fi
 }
 
-show_how_to_make_a_key() {
-  say ""
-  say "First, make an API key and token:"
-  if [ "$1" = myaccount ]; then
-    say "  1. Open https://myaccount.e2enetworks.com and select API in the sidebar"
-    say "  2. Select Create new Token, type a name and tick Write"
-    say "  3. Select Generate, and copy the API Key and the Auth Token"
-  else
-    say "  1. Open https://tir.e2enetworks.com and go into your project"
-    say "  2. Select Account settings, then Project Management, then Personal Access Tokens"
-    say "  3. Select Create Token, and copy the API key and the Auth token"
-  fi
-  say ""
-  say "Then paste them here. Nothing shows while you paste."
-}
-
-sign_in() {
-  local platforms=""
+show_next_step() {
   say ""
   if works_on_tir || works_on_myaccount; then
     show_sign_in
-    say "To change it: e2ectl configure --platform tir myaccount"
+    say ""
+    say "Ready. Start a new session in your agent and ask: What am I running on E2E?"
     return
   fi
-  if "$ASK"; then
-    say "Sign in to E2E. Which do you use?"
-    say "  1) TIR: AI models, GPUs and new servers"
-    say "  2) MyAccount: nodes you already have"
-    say "  3) Both"
-    say "  4) Sign in later"
-    case "$(ask "Choose [1]:")" in
-      "" | 1) platforms="tir" ;;
-      2) platforms="myaccount" ;;
-      3) platforms="tir myaccount" ;;
-    esac
-  fi
-  if [ -n "$platforms" ]; then
-    show_how_to_make_a_key "$platforms"
-    # shellcheck disable=SC2086 # two platforms are two words
-    if e2ectl configure --platform $platforms </dev/tty; then return; fi
-    say ""
-  fi
-  say "To sign in later, ask your agent to set up E2E, or run:"
-  say "  e2ectl configure                         for TIR"
-  say "  e2ectl configure --platform myaccount    for MyAccount"
+  say "Ready. Start a new session in your agent and say: Set up E2E"
+  say "It helps you get a key, then asks which project and region to use."
+  say ""
+  say "Prefer the terminal? Run e2ectl configure, and add --platform myaccount for MyAccount."
 }
 
 show_status() {
@@ -223,9 +190,7 @@ install_all() {
   download_skill
   add_skill
   install_cli
-  sign_in
-  say ""
-  say "Ready. Start a new session in your agent and ask: What am I running on E2E?"
+  show_next_step
 }
 
 main() {

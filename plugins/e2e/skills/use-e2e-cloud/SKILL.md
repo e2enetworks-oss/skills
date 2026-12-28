@@ -4,7 +4,7 @@ description: Run AI and cloud work on E2E Networks (TIR and MyAccount) with the 
 license: MIT
 compatibility: Needs the e2ectl CLI 0.10 or later (Node.js 24 or later) and internet access.
 metadata:
-  version: "0.3.1"
+  version: "0.3.2"
 ---
 
 # Build and run on E2E Cloud
@@ -26,18 +26,18 @@ E2E has two platforms, and `e2ectl` runs both:
   MariaDB, CDN, DNS and functions, use MyAccount: TIR does not have them.
 - **Unclear:** ask, "Is this for something you already run on MyAccount, or new?"
 
-## Check sign-in
+## Check setup
 
-Before the first command, check the platform you will use:
+Before the first command, see what is saved:
 
 ```bash
-e2ectl project list
-e2ectl myaccount project list
+e2ectl --json profile list
 ```
 
-If `e2ectl` is missing or sign-in fails (exit 3 or 4), open [setup](references/setup.md) and walk the user
-through it, one step at a time. Then carry on with what they asked for. Questions about products, docs and
-prices need no sign-in.
+`tir` and `myaccount` show the project and location saved for each platform. If they are there, use them and
+tell the user which. If `e2ectl` or the one you need is missing, or a command says the key is refused (exit
+3), open [setup](references/setup.md) and set it up with the user in the chat. Then carry on with what they
+asked for. Questions about products, docs and prices need no setup.
 
 ## What are you trying to do?
 
