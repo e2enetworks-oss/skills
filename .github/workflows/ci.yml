@@ -18,8 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Skill, scripts and installer
+      - name: Skill and installer
         run: node --test tests/*.test.mjs
+      - name: Formatting
+        run: npx --yes prettier@3 --check .
 
   commands:
     runs-on: ubuntu-latest

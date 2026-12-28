@@ -11,9 +11,8 @@ A complete rebuild. The skill now covers TIR as well as MyAccount, and works wit
 - A Token Factory guide: call open models by the token, with no GPU. The skill suggests it first for anything that calls a model
 - TIR guides: serve your own model, GPU containers, fine-tuning and training, servers and Kubernetes, databases, storage, costs and cleanup, and fixing failures
 - A docs guide: agents search the E2E docs and read the pages directly, and know where each price comes from
-- One-command setup: the installer adds the skill to your agents, installs the latest `e2ectl` and signs you in to TIR, MyAccount or both. It can also show the status and remove everything
+- One-command setup: the installer adds the skill to your agents, installs the latest `e2ectl` and signs you in to TIR, MyAccount or both
 - Plugins for Claude Code, Codex and Cursor
-- `test-endpoint`, which sends a model a real request, and `check-dataset`, which checks training data before you pay for a GPU
 - Tests that compare every command in the skill with the real CLI, and every docs page with the docs site
 
 ### Changed
@@ -29,7 +28,7 @@ A complete rebuild. The skill now covers TIR as well as MyAccount, and works wit
 ### Removed
 
 - The version check at the start of every session, and the `e2ectl-run.sh` wrapper
-- Installer targets such as `install.sh codex`. Use `--agent codex`
+- Installer options such as `install.sh codex`. The installer now sets up every agent at once
 
 ## [0.2.3] - 2026-06-04
 

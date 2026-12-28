@@ -10,8 +10,9 @@ e2ectl myaccount dbaas engine list --type sql
 e2ectl myaccount dbaas plan list --type sql --db-version <version>
 ```
 
-Show the price and wait for a yes. The user saves the first password to a file only they can read. It needs 16
-to 30 characters, with a capital letter, a small letter, a digit and one of `#?!@$%^&|,.:<>{}()`.
+A database is billed until it is deleted, running or stopped. Show the price and wait for a yes. The user
+saves the first password to a file only they can read. It needs 16 to 30 characters, with a capital letter, a
+small letter, a digit and one of `#?!@$%^&|,.:<>{}()`.
 
 ```bash
 e2ectl myaccount dbaas create --name app-db --type sql --db-version <version> --plan "<plan>" \
@@ -28,7 +29,7 @@ e2ectl myaccount dbaas whitelist add <dbaas-id> --ip 203.0.113.10
 ```
 
 `e2ectl myaccount dbaas get <dbaas-id>` shows the address and port. The user connects with their usual client
-and types the password. Test with `select 1`.
+as `admin` and types the password. Test with `select 1`.
 
 | The user wants                         | Do                                                                                                       |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -54,8 +55,6 @@ In this order, the app keeps its database:
 3. Change the app to the database's private address, and test it.
 4. Ask what else connects from outside. Then, after a yes:
    `e2ectl myaccount dbaas public-ip detach <dbaas-id>`.
-
-A database and its replicas are billed until they are deleted, stopped or running.
 
 **Cannot connect:** check the status, then the whitelist (the user's address may have changed), then the
 address, port, user and password.
@@ -106,9 +105,9 @@ e2ectl myaccount lb update <load-balancer-id> --frontend-protocol BOTH \
   --ssl-certificate-id <certificate-id> --redirect-http-to-https
 ```
 
-Move one into a VPC: it then reaches its servers through the VPC. Give every server an address there first,
-attach the VPC, then update the backend list and firewalls to the new addresses. Pick a quiet time with the
-user.
+To move a load balancer into a VPC, pick a quiet time with the user and attach every server to the VPC. Then
+run `e2ectl myaccount lb vpc attach <load-balancer-id> --vpc-id <vpc-id>`, and change the backend list and
+firewalls to the servers' new addresses.
 
 ## Object storage (EOS)
 

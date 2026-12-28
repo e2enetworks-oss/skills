@@ -5,15 +5,15 @@ tool for reading web pages.
 
 ## Find the page
 
-You know the product: take its page name from the table below. The first command says what it does. The second
-lists all its pages, with one line on each:
+If you know the product, take its page name from the table below. The first command reads the product's
+overview. The second lists all its pages:
 
 ```bash
 curl -fsS https://docs.e2enetworks.com/tir/model-endpoints.md
 curl -fsS https://docs.e2enetworks.com/llms.txt | grep '/tir/model-endpoints'
 ```
 
-You do not know where it is: search the index for a word from the question. If nothing comes back, try a
+If you do not know where it is, search the index for a word from the question. If nothing comes back, try a
 shorter or more common word:
 
 ```bash
@@ -32,7 +32,7 @@ The index is long, so filter it, and take page addresses from it.
 | `faq.md`           | Short answers to common questions                             |
 
 Links inside a page look like `/tir/tir-vm/how-to/create-a-vm/#network`. To read one, put
-`https://docs.e2enetworks.com` in front, drop everything after the last word, and add `.md`:
+`https://docs.e2enetworks.com` in front, remove the last `/` and anything after it, and add `.md`:
 `https://docs.e2enetworks.com/tir/tir-vm/how-to/create-a-vm.md`.
 
 When you tell the user something from the docs, give them the link without `.md`.

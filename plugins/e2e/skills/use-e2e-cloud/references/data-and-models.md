@@ -2,13 +2,13 @@
 
 ## Which storage
 
-| The user has                                          | Use                  | Smallest size              | Notes                                             |
-| ----------------------------------------------------- | -------------------- | -------------------------- | ------------------------------------------------- |
-| Training data or files to read                        | Dataset, type `eos`  | None: flat price to 250 GB | Object storage. Many machines can use it.         |
-| Model weights to serve                                | Model repository     | None: flat price to 250 GB | A model endpoint can load from it.                |
-| One disk for one container                            | Dataset, type `disk` | 10 GB                      | Add `--volume-mode block` for a raw disk on a VM. |
-| Files several machines read and write together        | SFS                  | 250 GB                     | Needed for a training cluster's home folders.     |
-| Very heavy reading and writing in multi-node training | PFS                  | 1000 GB                    | Delhi only.                                       |
+| The user has                                          | Use                                | Smallest size              | Notes                                             |
+| ----------------------------------------------------- | ---------------------------------- | -------------------------- | ------------------------------------------------- |
+| Training data or files to read                        | Dataset, type `eos`                | None: flat price to 250 GB | Object storage. Many machines can use it.         |
+| Model weights to serve                                | Model repository                   | None: flat price to 250 GB | A model endpoint can load from it.                |
+| One disk for one container                            | Dataset, type `disk`               | 10 GB                      | Add `--volume-mode block` for a raw disk on a VM. |
+| Files several machines read and write together        | SFS (shared file system)           | 250 GB                     | Needed for a training cluster's home folders.     |
+| Very heavy reading and writing in multi-node training | PFS (parallel file system, faster) | 1000 GB                    | Delhi only.                                       |
 
 Start small, because storage can grow later, and keep it in the same location as the GPU. It is billed for as
 long as it exists.

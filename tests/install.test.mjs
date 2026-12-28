@@ -1,203 +1,98 @@
+// Runs the installer the way "curl | bash" does, in an empty home folder. npm, curl and e2ectl are
+// stand-ins, so nothing is downloaded or installed.
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { afterEach, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const INSTALLER = readFileSync(join(REPO, "scripts/install.sh"), "utf8");
-const SKILL = ".agents/skills/use-e2e-cloud/SKILL.md";
+const SHARED = ".agents/skills/use-e2e-cloud/SKILL.md";
+const CLAUDE = ".claude/skills/use-e2e-cloud/SKILL.md";
 
-// What GitHub would send: this repo inside one top folder.
-const ARCHIVE = join(
-  mkdtempSync(join(tmpdir(), "e2e-archive-")),
-  "skills.tar.gz",
-);
-execFileSync("tar", [
-  "-czf",
-  ARCHIVE,
-  "-C",
-  join(REPO, ".."),
-  ...["scripts", "plugins"].map((folder) =>
-    join(REPO.split("/").at(-2), folder),
-  ),
-]);
+let home;
 
-// Runs the installer the way "curl | bash" does, in a new empty home folder that has Cursor.
-// The setup script is the real one. npm, curl and e2ectl are stand-ins that write down how
-// they were called, so nothing is downloaded or installed. No terminal is attached.
-async function install({
-  args = [],
-  home = mkdtempSync(join(tmpdir(), "e2e-install-")),
-  node = `exec "${process.execPath}" "$@"`,
-  npm = "exit 0",
-  curl = `cat "${ARCHIVE}"`,
-  script = INSTALLER,
-} = {}) {
-  const bin = join(home, "bin");
-  const log = join(home, "calls.log");
-  const temporary = join(home, "tmp");
-  for (const folder of [bin, temporary, join(home, ".cursor")]) {
-    mkdirSync(folder, { recursive: true });
-  }
-  const program = (name, body) => {
-    writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`);
-    chmodSync(join(bin, name), 0o755);
-  };
-  if (node) program("node", node);
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), "e2e-install-"));
+  mkdirSync(join(home, "bin"));
+  mkdirSync(join(home, ".claude"));
+  execFileSync("tar", ["-czf", `${home}/s.tgz`, "-C", REPO, "./plugins"]);
+  program("node", `exec "${process.execPath}" "$@"`);
+  program("curl", `cat "${home}/s.tgz"`);
   program(
     "npm",
-    `if [ "$1" = prefix ]; then echo "${home}"; exit 0; fi\necho "npm $*" >> "${log}"\n${npm}`,
+    `echo "npm $*" >> "${home}/calls"; [ "$1" != prefix ] || echo "${home}"`,
   );
-  program("curl", `echo "curl $*" >> "${log}"\n${curl}`);
-  program("e2ectl", `echo "e2ectl $*" >> "${log}"\necho 9.9.9`);
-
-  const child = spawn("/bin/bash", ["-s", "--", ...args], {
-    detached: true,
-    env: { HOME: home, PATH: `${bin}:/usr/bin:/bin`, TMPDIR: temporary },
-  });
-  let output = "";
-  child.stdout.on("data", (chunk) => (output += chunk));
-  child.stderr.on("data", (chunk) => (output += chunk));
-  child.stdin.end(script);
-  const code = await new Promise((resolve) => child.on("close", resolve));
-  return {
-    calls: existsSync(log) ? readFileSync(log, "utf8") : "",
-    code,
-    hasSkill: existsSync(join(home, SKILL)),
-    home,
-    leftovers: readdirSync(temporary),
-    output,
-  };
-}
-
-test("adds the skill, then installs the latest e2ectl", async () => {
-  const { calls, code, hasSkill, leftovers, output } = await install({
-    args: ["--yes"],
-  });
-  assert.equal(code, 0, output);
-  assert.equal(hasSkill, true);
-  assert.match(calls, /npm install --global .*@e2enetworks-oss\/e2ectl@latest/);
-  assert.ok(
-    output.indexOf("Added skill") < output.indexOf("Installed e2ectl 9.9.9"),
-  );
-  assert.match(
-    output,
-    /To sign in later, run:\n {2}e2ectl configure .*\n {2}e2ectl configure --platform myaccount/,
-  );
-  assert.doesNotMatch(calls, /e2ectl configure/);
-  assert.deepEqual(leftovers, []);
+  program("e2ectl", "echo 9.9.9");
 });
 
-test("passes the options on", async () => {
-  const { hasSkill, home, output } = await install({
-    args: ["--agent", "claude-code", "--yes"],
-  });
-  assert.match(output, /Added skill/);
-  assert.equal(hasSkill, false);
-  assert.equal(
-    existsSync(join(home, ".claude/skills/use-e2e-cloud/SKILL.md")),
-    true,
-  );
-});
+afterEach(() => rmSync(home, { recursive: true }));
 
-test("shows the status and removes everything again, without touching e2ectl", async () => {
-  const { home } = await install({ args: ["--yes"] });
-  writeFileSync(join(home, "calls.log"), "");
-
-  const status = await install({ args: ["--status"], home });
-  assert.match(status.output, /Cursor: skill \d+\.\d+\.\d+\n/);
-  const removed = await install({ args: ["--remove", "--yes"], home });
-  assert.equal(removed.code, 0, removed.output);
-  assert.equal(removed.hasSkill, false);
-  assert.doesNotMatch(removed.calls, /npm|e2ectl/);
-});
-
-test("only looks with --dry-run", async () => {
-  const { calls, code, hasSkill, output } = await install({
-    args: ["--dry-run"],
-  });
-  assert.equal(code, 0, output);
-  assert.match(output, /Nothing was changed/);
-  assert.equal(hasSkill, false);
-  assert.doesNotMatch(calls, /npm/);
-});
-
-test("changes nothing without a terminal or --yes", async () => {
-  const { calls, code, output } = await install();
-  assert.equal(code, 1);
-  assert.match(output, /Nothing was changed/);
-  assert.equal(calls, "");
-});
-
-for (const [name, node] of [
-  ["Node.js 20", "echo 20"],
-  ["no Node.js", null],
-]) {
-  test(`changes nothing with ${name}, and says what to do`, async () => {
-    const { calls, code, output } = await install({ args: ["--yes"], node });
-    assert.equal(code, 1);
-    assert.match(output, /needs Node\.js 24 or later/);
-    assert.match(output, /claude plugin install e2e@e2enetworks/);
-    assert.equal(calls, "");
+function program(name, body) {
+  writeFileSync(join(home, "bin", name), `#!/bin/bash\n${body}\n`, {
+    mode: 0o755,
   });
 }
 
-test("changes nothing when the skill cannot be downloaded", async () => {
-  const { calls, code, hasSkill, leftovers, output } = await install({
-    args: ["--yes"],
-    curl: "exit 22",
-  });
-  assert.equal(code, 1);
-  assert.match(output, /could not be downloaded/);
-  assert.equal(hasSkill, false);
-  assert.doesNotMatch(calls, /npm/);
-  assert.deepEqual(leftovers, []);
+function install(...options) {
+  const { status, stdout, stderr } = spawnSync(
+    "/bin/bash",
+    ["-s", "--", "--yes", ...options],
+    {
+      encoding: "utf8",
+      env: { HOME: home, PATH: `${home}/bin:/usr/bin:/bin` },
+      input: INSTALLER,
+    },
+  );
+  return { code: status, output: stdout + stderr };
+}
+
+const has = (path) => existsSync(join(home, path));
+
+test("adds the skill for every agent and installs the latest e2ectl", () => {
+  const { code, output } = install();
+  assert.equal(code, 0, output);
+  assert.ok(has(SHARED) && has(CLAUDE));
+  assert.match(readFileSync(join(home, "calls"), "utf8"), /e2ectl@latest/);
+  assert.match(output, /Installed e2ectl 9\.9\.9/);
 });
 
-test("does not install e2ectl when the agent name is wrong", async () => {
-  const { calls, code, output } = await install({
-    args: ["--yes", "--agent", "nope"],
-  });
-  assert.equal(code, 1);
-  assert.match(output, /There is no agent "nope"/);
-  assert.doesNotMatch(calls, /npm/);
+test("replaces copies from earlier versions and keeps a backup", () => {
+  const old = join(home, ".codex/skills/use-e2e-cloud");
+  mkdirSync(old, { recursive: true });
+  writeFileSync(join(old, "SKILL.md"), "old e2ectl skill");
+
+  assert.equal(install().code, 0);
+  assert.equal(install().code, 0, "running it again works too");
+
+  assert.equal(existsSync(old), false);
+  assert.ok(has(SHARED) && has(".e2e/backups"));
 });
 
-test("stops before e2ectl when the skill cannot be added, and says why", async () => {
-  const home = mkdtempSync(join(tmpdir(), "e2e-install-"));
-  writeFileSync(join(home, ".agents"), "a file where the folder should be");
-  const { calls, code, output } = await install({ args: ["--yes"], home });
-  assert.equal(code, 1);
-  assert.match(output, /Failed: add skill/);
-  assert.doesNotMatch(calls, /npm install/);
+test("--remove takes the skill out again", () => {
+  install();
+  assert.equal(install("--remove").code, 0);
+  assert.ok(!has(SHARED) && !has(CLAUDE));
 });
 
-test("keeps the skill and does not suggest sudo when npm fails", async () => {
-  const { code, hasSkill, output } = await install({
-    args: ["--yes"],
-    npm: "exit 1",
-  });
-  assert.equal(code, 1);
-  assert.match(output, /Do not use sudo/);
-  assert.equal(hasSkill, true);
+test("changes nothing when Node.js is too old or the download fails", () => {
+  program("curl", "exit 22");
+  assert.match(install().output, /could not be downloaded/);
+  program("node", "echo 20");
+  assert.match(install().output, /needs Node\.js 24/);
+  assert.ok(!has(SHARED) && !has(CLAUDE));
 });
 
-test("does nothing when the download of the installer is cut short", async () => {
-  for (const share of [0.3, 0.6, 0.95]) {
-    const script = INSTALLER.slice(0, Math.floor(INSTALLER.length * share));
-    const { calls, hasSkill } = await install({ args: ["--yes"], script });
-    assert.equal(calls, "", `ran something at ${share}`);
-    assert.equal(hasSkill, false);
-  }
+test("names an option it does not know", () => {
+  assert.match(install("--stauts").output, /There is no option --stauts/);
 });

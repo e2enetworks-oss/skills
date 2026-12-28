@@ -95,21 +95,25 @@ e2ectl myaccount node create --name web-1-restored --plan <plan> --image <image>
 ssh root@<address> 'df -h; du -xh / --max-depth=2 2>/dev/null | sort -h | tail -15'
 ```
 
+If SSH no longer answers because the disk is full, follow
+`https://docs.e2enetworks.com/myaccount/node/troubleshooting/performance-and-resources.md`.
+
 For a full root disk, clear what is not needed, or move a large data folder onto a new volume while its
 service is stopped. On E1 nodes the root disk itself can grow:
 `https://docs.e2enetworks.com/myaccount/node/how-to/increase-root-storage.md`
 
-```bash
-e2ectl myaccount volume plan list --available-only
-e2ectl myaccount volume create --name data-1 --size <GB>
-e2ectl myaccount node volume attach <node-id> --volume-id <volume-id>
-```
-
-Then prepare and mount it inside the node. Run this before and after you attach it:
+**Add a disk.** First list the disks that are there, so you can spot the new one. Then create and attach it,
+and list them again:
 
 ```bash
 ssh root@<address> 'lsblk -o NAME,SIZE,FSTYPE,UUID,MOUNTPOINT'
+e2ectl myaccount volume plan list --available-only
+e2ectl myaccount volume create --name data-1 --size <GB>
+e2ectl myaccount node volume attach <node-id> --volume-id <volume-id>
+ssh root@<address> 'lsblk -o NAME,SIZE,FSTYPE,UUID,MOUNTPOINT'
 ```
+
+Then prepare and mount it inside the node:
 
 1. The new disk is the line that was not there before, and its size matches.
 2. Follow `https://docs.e2enetworks.com/myaccount/volumes/how-to/mount-a-volume-on-linux.md`. Format only a
@@ -135,21 +139,21 @@ Before you detach one, stop what uses it, unmount it and remove its `/etc/fstab`
     "port_range": "22",
     "network": "any"
   },
-  {
-    "rule_type": "Inbound",
-    "protocol_name": "Custom_TCP",
-    "port_range": "443",
-    "network": "any"
-  },
   { "rule_type": "Outbound", "protocol_name": "All", "network": "any" }
 ]
 ```
+
+For a website, add the same inbound rule for port 80 and for port 443. Then:
 
 ```bash
 e2ectl myaccount security-group list
 e2ectl myaccount security-group create --name web --rules-file ./rules.json
 e2ectl myaccount node security-group attach <node-id> --security-group-id <security-group-id>
 ```
+
+A new node starts with a default group that allows everything. After you attach yours, check that SSH works,
+then detach the default one with
+`e2ectl myaccount node security-group detach <node-id> --security-group-id <default-group-id>`.
 
 - To change rules, start from `e2ectl --json myaccount security-group get <security-group-id>`, edit that list
   and keep port 22. `security-group update` then sets the whole list. It also needs `--name`.
@@ -181,9 +185,11 @@ e2ectl myaccount reserved-ip attach <ip-address> --node-id <node-id>
 Check in this order, and stop at the first problem:
 
 1. `node get`: is it running? Is this the right project and location?
-2. Does port 22 answer: `nc -vz <address> 22`. No answer: the security group, the node's own firewall, or the
-   public address was removed.
+2. Does port 22 answer: `nc -vz <address> 22`. No answer: the security group or the node's own firewall blocks
+   it, or the node has no public address.
 3. It answers, but the login fails: wrong key or wrong user name. The default is `root`.
 4. The node runs, but nothing answers: ask before a reboot. If that does not help, the user opens the console:
-   `https://docs.e2enetworks.com/myaccount/node/how-to/open-the-node-console.md`
+   `https://docs.e2enetworks.com/myaccount/node/how-to/open-the-node-console.md`. It asks for a password set
+   on the node earlier. Without one, use recovery mode:
+   `https://docs.e2enetworks.com/myaccount/node/how-to/enable-recovery-mode.md`
 5. Still stuck: offer a [support ticket](support-tickets.md).

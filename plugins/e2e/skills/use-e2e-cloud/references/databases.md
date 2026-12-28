@@ -1,13 +1,13 @@
 # Databases on TIR
 
-| The user needs                                          | Use                                          |
-| ------------------------------------------------------- | -------------------------------------------- |
-| A normal app database                                   | PostgreSQL                                   |
-| Search by meaning over documents (RAG), recommendations | Vector database (Qdrant)                     |
-| MySQL or MariaDB                                        | [MyAccount](myaccount-services.md#databases) |
+| The user needs                                          | Use                                                                                      |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| A normal app database                                   | PostgreSQL                                                                               |
+| Search by meaning over documents (RAG), recommendations | PostgreSQL with pgvector to begin with, a vector database (Qdrant) for large collections |
+| MySQL or MariaDB                                        | [MyAccount](myaccount-services.md#databases)                                             |
 
-Both are in Delhi and Chennai. TIR PostgreSQL comes with pgvector, so it can also search by meaning. For a
-trial, or a few thousand documents, suggest that first: a vector database has at least three nodes.
+Both are in Delhi and Chennai. pgvector comes with TIR PostgreSQL. A vector database has at least three nodes,
+so it costs more to start.
 
 ## PostgreSQL
 

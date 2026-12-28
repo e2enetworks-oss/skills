@@ -37,6 +37,8 @@ works for both platforms. Give the user the page for the platform they use:
 | A key and token | `https://docs.e2enetworks.com/tir/personal-access-tokens/how-to/create-a-personal-access-token.md` | `https://docs.e2enetworks.com/myaccount/account/how-to/create-an-api-token.md` |
 | A new account   | `https://docs.e2enetworks.com/tir/tir-portal/how-to/sign-up-and-set-up-your-account.md`            | `https://docs.e2enetworks.com/myaccount/account/get-started.md`                |
 
+On MyAccount, the user ticks **Write** when making the token, so that it can create and change things.
+
 ## 3. Check it worked
 
 ```bash

@@ -14,14 +14,15 @@ fits. Try a good prompt on [Token Factory](token-factory.md) first; it takes min
 
 ## 1. Check the data
 
-Before you pick a GPU:
+Do this before you pick a GPU. Training files are usually JSONL, one example on each line. With a few lines of
+Python, check that every line:
 
-```bash
-node <skill-folder>/scripts/check-dataset.mjs ./train.jsonl
-```
+- is valid JSON in the same format: `messages`, `conversations`, or `instruction` and `output`;
+- has text in every message, and ends with the answer to learn;
+- appears once, and is not much longer than the rest.
 
-It checks the format, empty messages, repeats and very long examples in a JSONL file. Fix what it finds. Keep
-5 to 10 percent of the examples aside, to test on later.
+Show the user what you found and fix it together. Keep 5 to 10 percent of the examples aside, to test on
+later.
 
 ## 2. Pick the GPU
 
@@ -39,9 +40,9 @@ e2ectl container create --name tune-1 --image-version-id <image-version-id> --pl
   --ssh-key-id <ssh-key-id> --dataset-id <dataset-id> --disk 200 --wait
 ```
 
-**Choose the base model by its Hugging Face name, and one you can also serve.** A LoRA adapter is served on
-top of the same base it was trained on. Load it by name, not from a local folder, so that
-`adapter_config.json` records the name.
+**Choose a base model you can also serve, and load it by its Hugging Face name.** A LoRA adapter is served on
+top of the same base it was trained on. Loading it by name records that name in the adapter, which serving
+needs.
 
 Use the training library the user knows. If they have no preference, E2E has a complete LLaMA Factory
 walk-through. Use its steps with your own base model:
@@ -76,8 +77,8 @@ ssh root@<address> 'cd /home/jovyan/run || exit 1; nohup ./train.sh > train.log 
 It needs an SSH key and at least one SFS, which holds each user's home folder. If there is none, create
 [shared storage](data-and-models.md#shared-storage) first.
 
-Start with one node to test the job, then grow with `e2ectl training-cluster scale <cluster-id> --nodes 4`.
-New nodes come from free ones beside the first, so to be sure of all of them, create them together.
+Start with one node to test the job, then grow with `e2ectl training-cluster scale <cluster-id> --nodes 4`. It
+can grow only while E2E has free nodes next to it, so if you know you need four, create four.
 
 ```bash
 e2ectl training-cluster plan list

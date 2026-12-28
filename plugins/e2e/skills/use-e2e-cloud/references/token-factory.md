@@ -36,12 +36,13 @@ Save the key straight to a private file. A prepaid account needs some credit fir
 
 One key works for every model. Tell the user when it expires.
 
-## 3. Prove it works
-
-Run the script that comes with this skill:
+## 3. Try it
 
 ```bash
-node <skill-folder>/scripts/test-endpoint.mjs --url <base_url> --model <model-id> --token-file tf-key.json
+curl -sS <base_url>/chat/completions \
+  -H "Authorization: Bearer $(node -p 'JSON.parse(fs.readFileSync("tf-key.json")).items[0].key')" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "<model-id>", "messages": [{"role": "user", "content": "Say hello."}]}'
 ```
 
 ## 4. Put it in the app
@@ -66,6 +67,8 @@ print(reply.choices[0].message.content)
   ```bash
   (umask 077; node -p '"TOKEN_FACTORY_API_KEY=" + JSON.parse(fs.readFileSync("tf-key.json")).items[0].key' >> .env)
   ```
+
+  Then delete `tf-key.json`, so the key is in one place.
 
 - Stream long answers. Requests without streaming have four minutes.
 - On `429`, `502` or `503`, wait and try again, a little longer each time.

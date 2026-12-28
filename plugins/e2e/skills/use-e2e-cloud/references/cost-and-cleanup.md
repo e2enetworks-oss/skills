@@ -45,20 +45,23 @@ none has it, write "price not found".
 These are list prices before GST. The bill itself is in the TIR console:
 `https://docs.e2enetworks.com/tir/tir-billing/how-to/analyse-usage.md`
 
-## What stopping does
+## What stopping does on TIR
 
-| Product          | Stop                                             | What is billed after a stop                    |
-| ---------------- | ------------------------------------------------ | ---------------------------------------------- |
-| Model endpoint   | `e2ectl endpoint stop <endpoint-id>`             | No compute                                     |
-| Container        | `e2ectl container stop <container-id>`           | Workspace above the included size              |
-| VM               | `e2ectl vm stop <vm-id>`                         | Disk above the included size                   |
-| Vector database  | `e2ectl vector-db stop <vector-db-id>`           | Disk above 30 GB per node, and snapshots       |
-| PostgreSQL       | `e2ectl database stop <database-id>`             | Everything, until it is deleted                |
-| Training cluster | `e2ectl training-cluster terminate <cluster-id>` | SFS, PFS and datasets. The cluster is deleted. |
-| Kubernetes       | No stop                                          | Scale the pools down, or delete the cluster    |
-| Load balancer    | No stop                                          | Delete it                                      |
-| Autoscale group  | `e2ectl autoscale-group stop <group-id>`         | Disk above 30 GB for each VM                   |
-| Firewall         | `e2ectl firewall stop <firewall-id>`             | Its reserved address                           |
+On MyAccount, powering off does not end the charge: see
+[what is there and what does it cost](myaccount.md#what-is-there-and-what-does-it-cost).
+
+| Product          | Stop                                             | What is billed after a stop                                            |
+| ---------------- | ------------------------------------------------ | ---------------------------------------------------------------------- |
+| Model endpoint   | `e2ectl endpoint stop <endpoint-id>`             | No compute                                                             |
+| Container        | `e2ectl container stop <container-id>`           | Workspace above the included size                                      |
+| VM               | `e2ectl vm stop <vm-id>`                         | Disk above the included size                                           |
+| Vector database  | `e2ectl vector-db stop <vector-db-id>`           | Disk above 30 GB per node, and snapshots                               |
+| PostgreSQL       | `e2ectl database stop <database-id>`             | Everything, until it is deleted                                        |
+| Training cluster | `e2ectl training-cluster terminate <cluster-id>` | SFS, PFS and datasets. The cluster is deleted.                         |
+| Kubernetes       | No stop                                          | Everything, until you scale the pools down or delete the cluster       |
+| Load balancer    | No stop                                          | Everything, until you delete it                                        |
+| Autoscale group  | `e2ectl autoscale-group stop <group-id>`         | Disk above 30 GB for each VM                                           |
+| Firewall         | `e2ectl firewall stop <firewall-id>`             | Its reserved address. Its VPC has no internet until you start it again |
 
 Committed plans are already paid for. They renew by default, so ask whether the user wants the next term.
 
@@ -82,13 +85,14 @@ Suggest these when they apply, with the amount saved:
 1. Show the exact list: name, id, location, what is lost, and what it saves.
 2. Check whether something uses it. `mounted` on a dataset does not count endpoints or training clusters, so
    look at those too.
-3. Offer a copy first if there is data in it.
+3. Offer a copy first if there is data in it. Snapshots of a database or a MyAccount node go with it, so
+   export the data instead.
 4. Go ahead when the user says yes to that list.
 5. Delete the machine first, then its storage.
 6. List again and report what is gone and what still bills.
 
-If the user is unsure, stop it instead. Delete resources one by one: `project delete` removes the whole
-project, in every location.
+If the user is unsure, stop it instead, or leave it for now. Delete resources one by one: `project delete`
+removes the whole project, in every location.
 
 ## Estimate before building
 

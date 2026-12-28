@@ -58,7 +58,8 @@ ssh root@<address> 'useradd --system --create-home <app>; chown -R <app>: /var/w
 ssh root@<address> 'cd /var/www/<app> && sudo -u <app> npm ci && sudo -u <app> npm run build'
 ```
 
-On a small server, build on the user's computer and upload the result.
+Skip `npm run build` if `package.json` has no build script. For a static site or a small server, build on the
+user's computer and upload the result, for example `rsync -az dist/ root@<address>:/var/www/<app>/`.
 
 ## 3. Run it as a service
 
@@ -74,7 +75,7 @@ Wants=network-online.target
 [Service]
 User=<app>
 WorkingDirectory=/var/www/<app>
-EnvironmentFile=/etc/<app>.env
+EnvironmentFile=-/etc/<app>.env
 ExecStart=<full path and command>
 Restart=always
 RestartSec=5

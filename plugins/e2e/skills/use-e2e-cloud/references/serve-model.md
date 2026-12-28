@@ -69,8 +69,9 @@ leave out `--wait` and check with `endpoint get` every minute or two.
 **Their own model:** upload it first ([data-and-models](data-and-models.md)), then replace the two Hugging
 Face options with `--model-id <model-id> --model-serve-type full`.
 
-**Their own LoRA adapter** (`vllm` only): keep both Hugging Face options, set to the **base** model, and add
-`--model-id <model-id> --model-serve-type peft`. The files must include `adapter_config.json` and a
+**Their own LoRA adapter** (`vllm` only): upload it first ([data-and-models](data-and-models.md)). Then keep
+both Hugging Face options, set to the **base** model, and add `--model-id <model-id> --model-serve-type peft`,
+plus `--model-path <folder>` if the files are in a folder. The files must include `adapter_config.json` and a
 `.safetensors` file. Use the exact base model named in `base_model_name_or_path` in `adapter_config.json`.
 
 **Engine settings:** `--engine-arg KEY=VALUE`, for example `--engine-arg max_model_length=8192`. The allowed
@@ -91,16 +92,16 @@ The app needs only `auth_token` from this file. The token lasts 365 days.
 `endpoint get` on a ready `vllm` or `sglang` endpoint prints a sample request with the exact address and model
 name (`served_model` in `--json`; for a LoRA adapter it is `peft-model`).
 
-## 5. Prove it works
-
-Run the script that comes with this skill. It reads the token from the file:
+## 5. Try it
 
 ```bash
-node <skill-folder>/scripts/test-endpoint.mjs --url <address ending in /v1> --model <served-model> --token-file endpoint-token.json
+curl -sS <address ending in /v1>/chat/completions \
+  -H "Authorization: Bearer $(node -p 'JSON.parse(fs.readFileSync("endpoint-token.json")).items[0].auth_token')" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "<served-model>", "messages": [{"role": "user", "content": "Say hello."}]}'
 ```
 
-It checks the address, the token and the model name, sends a real chat request, and reports the reply and how
-long it took. When it passes, the endpoint is ready. If it fails, open [fix](fix.md).
+A real answer means it is ready. If it fails, open [fix](fix.md).
 
 ## 6. Finish
 

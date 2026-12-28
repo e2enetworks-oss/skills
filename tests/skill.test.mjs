@@ -131,3 +131,22 @@ test("AGENTS.md and CLAUDE.md both lead agents to the skill", () => {
       name,
     );
 });
+
+test("each marketplace and plugin file points to folders that exist", () => {
+  const claude = readJson(join(ROOT, ".claude-plugin/marketplace.json"));
+  const cursor = readJson(join(ROOT, ".cursor-plugin/marketplace.json"));
+  const codex = readJson(join(ROOT, ".agents/plugins/marketplace.json"));
+  const pluginFolders = [
+    claude.plugins[0].source,
+    cursor.plugins[0].source,
+    codex.plugins[0].source.path,
+  ];
+  for (const folder of pluginFolders)
+    assert.equal(join(ROOT, folder), PLUGIN, folder);
+
+  for (const agent of ["claude", "codex", "cursor"]) {
+    const { skills } = readJson(join(PLUGIN, `.${agent}-plugin/plugin.json`));
+    if (skills !== undefined)
+      assert.ok(existsSync(join(PLUGIN, skills, "use-e2e-cloud")), agent);
+  }
+});

@@ -27,8 +27,8 @@ e2ectl ssh-key list
 e2ectl ssh-key create --name laptop --public-key-file ~/.ssh/id_ed25519.pub
 ```
 
-If the user has no key, they can make one with `ssh-keygen -t ed25519`. SSH is optional if they only want
-JupyterLab, except on images that need it.
+If the user has no key, they can make one with `ssh-keygen -t ed25519`. If they only want JupyterLab, they can
+skip the key. Images without JupyterLab, such as plain Ubuntu, need one.
 
 ## 3. Create
 
@@ -63,18 +63,21 @@ Copy files with `scp` or `rsync`. For anything large, use a dataset: [data-and-m
 
 ## 5. Keep the work
 
-Save work in `/home/jovyan` or on mounted storage: both stay after a stop or restart. The rest of the machine,
-`/mnt/local` included, starts fresh from the image.
+Save work in `/home/jovyan` or on mounted storage: both stay after a stop or restart. The rest of the machine
+starts fresh from the image, and a stop clears `/mnt/local`.
 
 - Python packages: `pip install --user`, or a virtual environment in `/home/jovyan`.
-- Whole setup: save it as an image. The image is billed as registry storage.
+- Long jobs: run them in `tmux` or with `nohup`, so a dropped connection does not end them.
+- System packages (`apt`, or `pip` outside `/home/jovyan`): save the container as an image. Your files in
+  `/home/jovyan` are not part of it, so copy them out before you delete the container.
 
 ```bash
 e2ectl registry list
+e2ectl registry create --name <name> --username <username>
 e2ectl container saved-image create <container-id> --name my-env --tag v1 --registry-id <registry-id> --wait
 ```
 
-- Long jobs: run them in `tmux` or with `nohup`, so a dropped connection does not end them.
+Skip `registry create` if there is one already. The image is billed as registry storage.
 
 ## 6. Finish
 
@@ -85,8 +88,8 @@ e2ectl container stop <container-id> --wait
 e2ectl container start <container-id> --wait
 ```
 
-A stopped container costs only the workspace above the included size. Starting it again needs a free GPU of
-that type and can give it a new public address. Stopping is for hourly plans.
+A stopped container on an hourly plan costs only the workspace above the included size. To start again it
+needs a free GPU of that type, and its public address can change.
 
 To change the GPU, stop it, then run `e2ectl container upgrade <container-id> --plan-id <plan-id> --wait`. It
 starts on the new plan.
